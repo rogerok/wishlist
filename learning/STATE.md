@@ -5,8 +5,8 @@
 ## Сейчас
 
 Шаг: 3.7 — vertical smoke прошёл 2026-11-14; раздел 3 roadmap (Owner-only Wishlists) закрыт.
-Следующее действие: раздел 5 по порядку roadmap (3 → 5 → 6 → 2.4–2.6 → 4), Wishlist Items: OpenSpec change
-для 5.1–5.4 пишет владелец → change проходит `openspec validate --strict`.
+Раздел 5: grilling 2026-11-14, решения в `openspec/changes/add-wishlist-items/proposal.md`; change написал агент.
+Следующее действие: ревью change владельцем, затем apply 1.1, миграция `0006_wishlist_items` → тест миграции зелёный.
 
 ## Проверено
 
