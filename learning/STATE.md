@@ -4,19 +4,21 @@
 
 ## Сейчас
 
-Шаг: 3.5–3.6 закрыты; изменение `add-wishlist-update-delete` выполнено полностью (10 из 10 задач).
-Код repository, service, эндпоинтов и handler PUT/DELETE писал владелец; тесты и карту системы писал агент.
-Изменение заархивировано 2026-11-14: `openspec/changes/archive/2026-11-14-add-wishlist-update-delete`.
-Следующее действие: открыть PR ветки `feat/wishlist-update-delete` → PR смёрджен в `main`. Затем 3.7, vertical smoke.
+Шаг: 3.7 — vertical smoke прошёл 2026-11-14; раздел 3 roadmap (Owner-only Wishlists) закрыт.
+Следующее действие: раздел 5 по порядку roadmap (3 → 5 → 6 → 2.4–2.6 → 4), Wishlist Items: OpenSpec change
+для 5.1–5.4 пишет владелец → change проходит `openspec validate --strict`.
 
 ## Проверено
 
+- 3.7 vertical smoke, `dist` с `main` `2fb92fc` + `api-db-5435`, 2026-11-14: signup A и B 201; create Private
+  и Public 201; list `limit=1` → Party, затем Books и `nextCursor: null`; list B пуст; без cookie 401; PUT A 200,
+  `updatedAt` вырос; B читает ставший Public Wishlist 200; DELETE B 403; DELETE A 204; GET после удаления 404;
+  list A → Party. Ошибок в логах сервера нет. Smoke-User удалены вместе с 1 Wishlist и 2 Session.
 - 6.1 smoke, `dist` + БД `api-postgres-1` на порту 5435, 2026-11-14: signup A и B 201; create Public и Private 201;
   PUT A 200; PUT и DELETE B на Public A 403, на Private A 404; DELETE A 204 с пустым телом, повтор 404.
   Smoke-User удалены, каскад убрал оставшийся Wishlist.
 - 6.1 проверки, 2026-11-14: `check-types`, `lint`, `build` проходят; полный `test` 628 passed + 1 todo;
   `openspec validate add-wishlist-update-delete --strict` проходит. Диаграмма PUT/DELETE в карте рендерится.
-- 5.1: до кода 11 тестов DELETE падали с 404; после `wishlists.handlers.test.ts` 163 passed, 2026-11-14.
 
 ## Не проверено
 
