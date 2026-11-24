@@ -9,6 +9,8 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Roles = "admin" | "user";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
@@ -39,6 +41,19 @@ export interface Users {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface WishlistItems {
+  comment: string | null;
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  priceAmount: Numeric | null;
+  priceCurrency: string | null;
+  priority: number;
+  sourceUrl: string | null;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+  wishlistId: string;
+}
+
 export interface Wishlists {
   createdAt: Generated<Timestamp>;
   description: string | null;
@@ -54,5 +69,6 @@ export interface DB {
   passwordCredentials: PasswordCredentials;
   sessions: Sessions;
   users: Users;
+  wishlistItems: WishlistItems;
   wishlists: Wishlists;
 }

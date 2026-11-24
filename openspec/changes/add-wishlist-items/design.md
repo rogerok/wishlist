@@ -39,22 +39,23 @@
 
 ```text
 wishlist_items
-  id              uuid        PK, default gen_random_uuid()
-  wishlist_id     uuid        NOT NULL, FK → wishlists(id) ON DELETE CASCADE
-  title           text        NOT NULL, CHECK btrim(title) = title AND length 1–255
-  source_url      text        NULL, CHECK source_url LIKE 'https://%' AND length ≤ 2048
-  price_amount    numeric(9,2) NULL, CHECK > 0 AND ≤ 1000000
-  price_currency  text        NULL, CHECK IN ('RUB', 'EUR', 'USD')
-  priority        smallint    NOT NULL, CHECK BETWEEN 1 AND 3
-  comment         text        NULL, CHECK btrim(comment) = comment AND length 1–1000
-  created_at      timestamptz NOT NULL, default now()
-  updated_at      timestamptz NOT NULL, default now()
+  id              uuid            PK, default gen_random_uuid()
+  wishlist_id     uuid            NOT NULL, FK → wishlists(id) ON DELETE CASCADE
+  title           varchar(255)    NOT NULL, CHECK btrim(title) <> ''
+  source_url      varchar(2048)   NULL, CHECK source_url LIKE 'https://%'
+  price_amount    numeric(9,2)    NULL, CHECK > 0 AND ≤ 1000000
+  price_currency  varchar(3)      NULL, CHECK IN ('RUB', 'EUR', 'USD')
+  priority        smallint        NOT NULL, CHECK BETWEEN 1 AND 3
+  comment         varchar(1000)   NULL, CHECK btrim(comment) <> ''
+  created_at      timestamptz(3)  NOT NULL, default now()
+  updated_at      timestamptz(3)  NOT NULL, default now()
   CHECK (price_amount IS NULL) = (price_currency IS NULL)
   INDEX (wishlist_id, priority DESC, created_at DESC, id DESC)
 ```
 
-`numeric(9,2)` вмещает 7 цифр до точки и 2 после: максимум 9 999 999,99, а `CHECK` режет до 1 000 000. Полную проверку
-URL делает Schema; `CHECK` на префикс `https://` ловит запись в обход API.
+Типы и длины повторяют `wishlists` из миграции `0004`: `varchar(n)` режет длину, `CHECK` с `btrim` запрещает пустую
+строку. `numeric(9,2)` вмещает 7 цифр до точки и 2 после: максимум 9 999 999,99, а `CHECK` режет до 1 000 000. Полную
+проверку URL делает Schema; `CHECK` на префикс `https://` ловит запись в обход API.
 
 Индекс повторяет порядок пресета `priority` внутри одного Wishlist: PostgreSQL встаёт на курсор и читает `limit + 1`
 строк, как индекс `0005` для Wishlist.

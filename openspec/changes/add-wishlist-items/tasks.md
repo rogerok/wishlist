@@ -10,7 +10,7 @@
 
 ## 1. Таблица
 
-- [ ] 1.1 Миграция `apps/api/src/infra/db/migrations/0006_wishlist_items.ts` по design, решение 1; затем
+- [x] 1.1 Миграция `apps/api/src/infra/db/migrations/0006_wishlist_items.ts` по design, решение 1; затем
       `pnpm --filter @wishlist/api db:generate` на БД `api-db-5435`. Тесты в
       `infra/db/migrations/wishlist-items.migration.test.ts`: «Прямая запись Item нарушает контракт» (по одному
       нарушению на каждый `CHECK`), «Каскадное удаление Wishlist» на уровне SQL; чтение `price_amount` через `pg`
