@@ -3,10 +3,11 @@
 Задачи ссылаются на сценарии spec [wishlist-items](specs/wishlist-items/spec.md); решения в [design.md](design.md).
 Команды запускаются из корня репозитория.
 
-Наставничество действует при apply. Код пишет владелец по пошаговым указаниям агента; тесты по просьбе владельца пишет
-агент. Агент формулирует шаг и критерий готовности, проверяет результат и подсказывает по лестнице подсказок. Перед
-каждой группой агент называет режим по `learning/mastery.md`. Тест пишется до реализации; checkbox закрывается только
-после успешной команды.
+Наставничество действует при apply. С задачи 2.1 работа идёт по группам (решение владельца 2026-11-24): агент пишет
+каркас группы по образцу модуля `wishlists` и красные тесты, владелец пишет части с пометкой `TODO(you)`. Это темы,
+которых в Wishlist не было: проверка URL, перевод `priority`, Item Price, SQL через родительский Wishlist, список из
+двух запросов, `resolveItemMiss`. После каждого каркаса агент коротко разбирает его, владелец смотрит diff. Тест
+пишется до реализации; checkbox закрывается только после успешной команды.
 
 ## 1. Таблица
 
@@ -19,17 +20,17 @@
 
 ## 2. Схемы
 
-- [ ] 2.1 Схемы полей Item в `modules/wishlist-items/schemas/wishlist-item.schema.ts`: `title`, `comment`, `sourceUrl`,
+- [x] 2.1 Схемы полей Item в `modules/wishlist-items/schemas/wishlist-item.schema.ts`: `title`, `comment`, `sourceUrl`,
       `priority` (`smallint` ↔ строка, design, решение 5). Тесты: «Границы title Item после trim», «Пустой comment»,
       «Непустой comment», «Пустой sourceUrl», «Допустимый sourceUrl», «Допустимые priority» и строки матрицы
       «Невалидное поле Item» для этих полей. Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/schemas` проходит.
-- [ ] 2.2 Схема Item Price (design, решение 4): строка суммы, валюта, пара колонок ↔ `price`, вывод с 2 знаками. Тесты:
+- [x] 2.2 Схема Item Price (design, решение 4): строка суммы, валюта, пара колонок ↔ `price`, вывод с 2 знаками. Тесты:
       «Пустая цена», «Границы суммы», «Валюты», строки `price`, `price.amount`, `price.currency` матрицы и кодирование
       `"19.9"` → `"19.90"`, `"5"` → `"5.00"`. Свойство FastCheck: для любой суммы от `0.01` до `1000000.00` с шагом
       `0.01` decode, затем encode дают ту же сумму с 2 знаками. Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/schemas` проходит.
-- [ ] 2.3 Тела create и PUT (одна схема, ADR-0007) и ответ Item из 9 полей. Тест: «Клиент передаёт серверные поля
+- [x] 2.3 Тела create и PUT (одна схема, ADR-0007) и ответ Item из 9 полей. Тест: «Клиент передаёт серверные поля
       Item» на уровне Schema. Доказательство: `pnpm --filter @wishlist/api test src/modules/wishlist-items/schemas` и
       `pnpm --filter @wishlist/api check-types` проходят.
 
