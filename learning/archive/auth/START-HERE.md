@@ -64,7 +64,7 @@ RESOURCES.md — только материалы текущей фазы
 
 Это меню, а не книга для чтения подряд. Для текущей фазы найди строку в таблице «Материалы по фазам», прочитай manual и посмотри конкретные файлы указанного репозитория. Обязательно учитывай блоки «что перенять» и «что не копировать».
 
-### [`implementation-plan.md`](./implementation-plan.md) — техническая спецификация
+### [`implementation-plan.md`](../../../docs/auth/implementation-plan.md) — техническая спецификация
 
 Source of truth для HTTP statuses, таблиц, индексов, cookie policy, crypto-инвариантов, Effect dependency graph, error contracts, тестовых сценариев и production-hardening backlog. Отвечает, **что должно получиться**; roadmap объясняет, **как к этому прийти**.
 
@@ -107,7 +107,7 @@ POST /api/auth/logout
 
 Два файла намеренно остаются в нормативных местах репозитория:
 
-- [`../../CONTEXT.md`](../../CONTEXT.md) — общий доменный glossary проекта;
-- [`../adr/0001-postgresql-backed-sessions.md`](../adr/0001-postgresql-backed-sessions.md) — архитектурное решение о PostgreSQL Sessions вместо JWT.
+- [`../../CONTEXT.md`](../../../CONTEXT.md) — общий доменный glossary проекта;
+- [`../adr/0001-postgresql-backed-sessions.md`](../../../docs/adr/0001-postgresql-backed-sessions.md) — архитектурное решение о PostgreSQL Sessions вместо JWT.
 
 Их нельзя переносить сюда без нарушения принятого layout из `docs/agents/domain.md`.

@@ -136,7 +136,7 @@ Mastery concept affected: typed errors и их перевод в HTTP-стату
 
 ### Interruption Effect может быть принята за отмену native scrypt
 
-- **Evidence:** `docs/auth/NOTES.md` оставляет native scrypt interruption как открытое решение.
+- **Evidence:** `learning/archive/auth/NOTES.md` оставляет native scrypt interruption как открытое решение.
 - **Why verify:** public `crypto.scrypt` не предоставляет cancellation handle после submission.
 - **Probe:** спросить, когда безопасно release execution permit: при interruption requester fiber или при callback.
 - **Do not record as confirmed unless:** пользователь ожидает, что interruption прекращает native работу и освобождает её память.

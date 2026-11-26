@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Дорожная карта: Session Auth с Effect</title>
-  <link rel="stylesheet" href="../../../learning/assets/learning.css">
+  <link rel="stylesheet" href="../../../assets/learning.css">
 </head>
 <body>
   <header class="hero shell">
@@ -14,7 +14,7 @@
     <div class="toplinks">
       <a class="button primary" href="../lessons/0001-session-auth-mental-model.html">Начать с урока 1</a>
       <a class="button" href="../RESOURCES.md">Каталог материалов</a>
-      <a class="button" href="../implementation-plan.md">Полная спецификация</a>
+      <a class="button" href="../../../../docs/auth/implementation-plan.md">Полная спецификация</a>
     </div>
   </header>
   <div class="layout shell">
@@ -85,8 +85,8 @@
         <div class="meta-grid"><div class="meta"><small>Вход</small>Password и random bytes</div><div class="meta"><small>Выход</small>PasswordHasher и SessionTokenGenerator</div><div class="meta"><small>Не делать</small>DB lookup и HTTP</div></div>
         <div class="callout"><strong>Читать:</strong> <a href="https://auth.pilcrowonpaper.com/sessions">Auth Book: Sessions</a>, <a href="https://nodejs.org/docs/latest-v25.x/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback">Node 25 scrypt</a>, <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt">OWASP scrypt</a>. <strong>Разобрать:</strong> <a href="https://github.com/lucia-auth/lucia/blob/e1ef2bc66a070f61813ed03d25c1ba8061c4d9f0/code/auth_session.ts">pinned Lucia single-file example</a> только как набор инвариантов.</div>
         <div class="callout warn"><strong>Обязательный урок перед реализацией:</strong> <a href="../lessons/0002-bounded-password-hashing.html">bounded password hashing</a>. Async <code>scrypt</code> использует libuv worker pool, но не ограничивает память и конкурентность автоматически. Определи memory budget, process-local Semaphore, bounded wait и overload behavior.</div>
-        <div class="callout"><strong>Принятый формат:</strong> <code>$scrypt$v=1$N=131072,r=8,p=1$&lt;salt-base64url&gt;$&lt;derived-key-base64url&gt;</code>; salt — 16 bytes, derived key — 32 bytes, encoding — canonical unpadded base64url. <code>v1</code> принимает только эти параметры. Полный исполнимый план и test matrix находятся в <a href="../implementation-plan.md#3-implement-security-primitives">implementation-plan.md</a>.</div>
-        <div class="callout"><strong>Checkpoint 2026-09-28:</strong> PasswordHasher реализован и проверен: общий лимит — 2 вычисления и 2 ожидающих, немедленный отказ при заполнении, отмена активного scrypt откладывается до callback. Полный API suite: 74 теста прошли. <a href="../implementation-plan.md#benchmark-record">Измерения и проверки</a> зафиксированы отдельно. Следующий функциональный шаг — PasswordCredentialsRepository; production memory budget и детерминированный тест двух обращений генератора токенов остаются <a href="../NOTES.md#открыто">открытыми</a>.</div>
+        <div class="callout"><strong>Принятый формат:</strong> <code>$scrypt$v=1$N=131072,r=8,p=1$&lt;salt-base64url&gt;$&lt;derived-key-base64url&gt;</code>; salt — 16 bytes, derived key — 32 bytes, encoding — canonical unpadded base64url. <code>v1</code> принимает только эти параметры. Полный исполнимый план и test matrix находятся в <a href="../../../../docs/auth/implementation-plan.md#3-implement-security-primitives">implementation-plan.md</a>.</div>
+        <div class="callout"><strong>Checkpoint 2026-09-28:</strong> PasswordHasher реализован и проверен: общий лимит — 2 вычисления и 2 ожидающих, немедленный отказ при заполнении, отмена активного scrypt откладывается до callback. Полный API suite: 74 теста прошли. <a href="../../../../docs/auth/implementation-plan.md#benchmark-record">Измерения и проверки</a> зафиксированы отдельно. Следующий функциональный шаг — PasswordCredentialsRepository; production memory budget и детерминированный тест двух обращений генератора токенов остаются <a href="../NOTES.md#открыто">открытыми</a>.</div>
         <h3>Порядок реализации</h3>
         <ol class="checklist">
           <li>Реализовать canonical serializer/parser принятого stored format и typed integrity error. До parser success не вызывать crypto.</li>

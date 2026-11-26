@@ -27,7 +27,7 @@
 - Общий допуск для `hash` и `verify`: 2 вычисления + 2 ожидающих; внешний Semaphore имеет 4 разрешения и использует `withPermitsIfAvailable`, внутренний — 2 и `withPermits`. При заполнении — немедленный отказ без запуска scrypt.
 - Ошибки: `PasswordHashIntegrityError` для повреждённого stored hash; `SecurePrimitiveUnavailableError` для callback failure и отказа `randomBytes` при допустимом размере; `PasswordHashOverloadedError` для полного допуска. Синхронный throw scrypt остаётся дефектом. Дефект сам по себе не завершает процесс.
 - `SecureRandomBytes` остаётся внутренней зависимостью безопасности. `PasswordHasherLive` захватывает её при сборке и предоставляет Node Layer внутри себя; `SessionTokenGeneratorLive` принимает зависимость извне. Тесты hasher управляют Node callback через Vitest, сохраняя настоящий сервис и Semaphores.
-- `maxmem=256 MiB`, локальные лимиты 2/2. Размер ожидающей очереди выбран как политика, не выведен из замеров. Методика, результаты и точные команды проверок — в [implementation-plan.md](./implementation-plan.md#benchmark-record).
+- `maxmem=256 MiB`, локальные лимиты 2/2. Размер ожидающей очереди выбран как политика, не выведен из замеров. Методика, результаты и точные команды проверок — в [implementation-plan.md](../../../docs/auth/implementation-plan.md#benchmark-record).
 - На 2026-09-28 реализация PasswordHasher проверена: полный API suite — 74 теста; ошибки, перегрузка и оба вида отмены покрыты постоянными тестами. Это не означает готовности всей авторизации или production-конфигурации.
 
 ### Открыто

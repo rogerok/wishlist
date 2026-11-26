@@ -3,8 +3,8 @@
 ## Как читать этот план
 
 Это не второй curriculum и не каталог уроков «когда-нибудь». Порядок продукта остаётся
-в [curriculum](./curriculum.md), [roadmap](./roadmap.md)
-и [implementation plan](../docs/product/implementation-plan.md); здесь есть только материалы, которые отвечают уже
+в [curriculum](./curriculum.md), [roadmap](../roadmap.md)
+и [implementation plan](../../docs/product/implementation-plan.md); здесь есть только материалы, которые отвечают уже
 наблюдаемой или заранее названной проблеме Wishlist.
 
 Текущий checkpoint — Phase 0 / шаг `0.1`: test collection сломан, crypto adapters ещё не закончены; auth не подключён, а

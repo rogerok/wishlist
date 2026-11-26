@@ -1,40 +1,35 @@
 # Состояние обучения
 
-Обновлено: 2026-11-14
+Обновлено: 2026-11-26
 
 ## Сейчас
 
-Шаг: 3.7 — vertical smoke прошёл 2026-11-14; раздел 3 roadmap (Owner-only Wishlists) закрыт.
-Раздел 5: grilling 2026-11-14, решения в `openspec/changes/add-wishlist-items/proposal.md`; change написал агент.
-Следующее действие: ревью change владельцем, затем apply 1.1, миграция `0006_wishlist_items` → тест миграции зелёный.
+Шаг: раздел 5, change `add-wishlist-items`; группа 2 (схемы) закрыта коммитом `7a84ed7`.
+Следующее действие: группа 3, `WishlistItemNotFoundError` и тело 404 → `test src/modules/wishlist-items/api` зелёный.
 
 ## Проверено
 
-- 3.7 vertical smoke, `dist` с `main` `2fb92fc` + `api-db-5435`, 2026-11-14: signup A и B 201; create Private
-  и Public 201; list `limit=1` → Party, затем Books и `nextCursor: null`; list B пуст; без cookie 401; PUT A 200,
-  `updatedAt` вырос; B читает ставший Public Wishlist 200; DELETE B 403; DELETE A 204; GET после удаления 404;
-  list A → Party. Ошибок в логах сервера нет. Smoke-User удалены вместе с 1 Wishlist и 2 Session.
-- 6.1 smoke, `dist` + БД `api-postgres-1` на порту 5435, 2026-11-14: signup A и B 201; create Public и Private 201;
-  PUT A 200; PUT и DELETE B на Public A 403, на Private A 404; DELETE A 204 с пустым телом, повтор 404.
-  Smoke-User удалены, каскад убрал оставшийся Wishlist.
-- 6.1 проверки, 2026-11-14: `check-types`, `lint`, `build` проходят; полный `test` 628 passed + 1 todo;
-  `openspec validate add-wishlist-update-delete --strict` проходит. Диаграмма PUT/DELETE в карте рендерится.
+- Группа 2, 2026-11-26: `test src/modules/wishlist-items/schemas` 97 passed, `check-types` без ошибок, `lint` и
+  `prettier` по файлам чистые. Для `http://shop.example` клиент получает текст `Expected an https URL`.
+- Миграция `0006_wishlist_items`, коммит `7a56fe8`: тесты миграции и `db:check` (задача 1.1).
+- 3.7 vertical smoke, 2026-11-14: CRUD Wishlist на `dist` + `api-db-5435`, статусы совпали, smoke-данные удалены.
 
 ## Не проверено
 
-- `.zed/settings.json` (агент): Zed запускает `tsc --lsp --stdio` TypeScript 7 вместо vtsls; в самом Zed не
-  проверено. Путь абсолютный — не коммитить или добавить `.zed/` в `.gitignore`.
+- Debrief группы 2 не написан. Агент написал priority, проверки суммы, `padToTwoDecimals` и `WishlistItemRowSchema`.
+- `WishlistItemFromRowSchema` ещё не вызывал ни один repository: строку `pg` проверим в задаче 4.1.
+- `.zed/settings.json` (агент): в Zed не проверен, путь абсолютный, не коммитить.
 - `pg` нужен только `kysely-codegen`: место в `devDependencies`, перенос не сделан.
-- `db:check` в 6.1 не запускался: миграций в изменении нет, `db:migrate` ответил «DB schema is up to date».
 
 ## Заметки
 
-- Ошибки 3.1–4.1: окно по сохранённой дате; `return` ошибки без `yield*`; путь коллекции вместо `:id`; окно в Schema PUT.
-- Порты: 5432 — `cms-api-postgres-1`, 5434 — `cms-openapi-postgres-1` (чужие проекты). БД wishlist
-  `api-postgres-1` поднята на 5435: `POSTGRES_PORT=5435 docker compose ... up -d`. Сервер: конфиг `api-db-5435` в
-  `.claude/launch.json`; конфиг `api-db-5434` удалён 2026-11-14.
-- В mermaid `;` внутри сообщения разделяет команды и ломает диаграмму: писать запятую.
-- Фабрика с выводом типа курсора невозможна: TypeScript не выводит `Cursor` внутрь вложенных вызовов `keyPart`
-  (три черновика, 2026-11-01). Поэтому псевдоним `WishlistSort<Cursor, Spec>`.
-- Код пишет владелец, тесты по просьбе агент; правки вне шага агент делает по прямой просьбе.
+- Режим с 2.1: агент пишет каркас группы и красные тесты, владелец пишет `TODO(you)` (шапка `tasks.md`).
+- Ошибки группы 2: `protocol` без двоеточия; ветки `transformEffect` без `Effect.succeed`; `const` ниже места
+  использования дал `ReferenceError` при загрузке модуля, а `tsc` его не поймал.
+- `WishlistItemRowSchema` описывает строку как её отдаёт драйвер, без брендов: иначе encode не вернёт branded `id`.
+  `decode` строки требует явный тип результата: TypeScript выводит его по первому `return`.
+- Порты: 5432 и 5434 заняты чужими проектами. БД wishlist `api-postgres-1` на 5435:
+  `POSTGRES_PORT=5435 docker compose ... up -d`. Сервер: конфиг `api-db-5435` в `.claude/launch.json`.
+- В mermaid `;` внутри сообщения ломает диаграмму: писать запятую.
+- Фабрика с выводом типа курсора невозможна (2026-11-01), поэтому псевдоним `WishlistSort<Cursor, Spec>`.
 - Решения владельца: миграции только вперёд; контракт ключа держат `keyPart` и `prepareKeyset`, без `throw`/`die`.
