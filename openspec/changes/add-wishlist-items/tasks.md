@@ -66,7 +66,7 @@
 
 ## 5. Service
 
-- [ ] 5.1 `resolveItemMiss` с тремя исходами и методы `create`, `getReadable`, `listReadable`, `update`, `delete`
+- [x] 5.1 `resolveItemMiss` с тремя исходами и методы `create`, `getReadable`, `listReadable`, `update`, `delete`
       (design, решения 2 и 3). Тесты в `service/wishlist-items.service.test.ts`: каждый исход `resolveItemMiss`;
       «Запись в чужой Public Wishlist с отсутствующим Item» → `WishlistForbiddenError`; список скрытого Wishlist →
       `WishlistNotFoundError`. Доказательство: `pnpm --filter @wishlist/api test src/modules/wishlist-items/service`
