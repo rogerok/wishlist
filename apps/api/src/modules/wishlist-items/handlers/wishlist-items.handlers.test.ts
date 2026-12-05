@@ -7,6 +7,7 @@ import {
   Effect,
   Layer,
   Redacted,
+  Schema,
 } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { HttpApi, HttpApiBuilder } from 'effect/http-api';
@@ -147,6 +148,39 @@ const insertFullItem = (wishlistId: string) =>
 
     return row?.id ?? (yield* Effect.die('INSERT did not return the id'));
   }).pipe(Effect.orDie);
+
+// priority числом из колонки: 1 у low, 3 у high. createdAt задаёт тест, чтобы порядок не зависел от часов.
+const insertSortedItem = (
+  wishlistId: string,
+  priority: 1 | 2 | 3,
+  createdAt: string,
+) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient;
+    const [row] = yield* sql<{ id: string }>`
+      INSERT INTO "public"."wishlist_items"
+        ("wishlist_id", "title", "priority", "created_at")
+      VALUES (${wishlistId}, 'Lamp', ${priority}, ${createdAt})
+      RETURNING "id"
+    `;
+
+    return row?.id ?? (yield* Effect.die('INSERT did not return the id'));
+  }).pipe(Effect.orDie);
+
+const ListIdsSchema = Schema.Struct({
+  items: Schema.Array(Schema.Struct({ id: Schema.String })),
+  nextCursor: Schema.NullOr(Schema.String),
+});
+
+// Из страницы списка тесту нужны только id по порядку и курсор.
+const listIds = (response: Response) =>
+  Effect.gen(function* () {
+    const { items, nextCursor } = yield* Schema.decodeUnknownEffect(
+      ListIdsSchema,
+    )(yield* readJson(response)).pipe(Effect.orDie);
+
+    return { ids: items.map(({ id }) => id), nextCursor };
+  });
 
 interface ItemRow {
   readonly comment: string | null;
@@ -415,6 +449,126 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
           expect(list.status).toBe(200);
           expect(one.status).toBe(200);
           expect(fetchSpy).not.toHaveBeenCalled();
+        }).pipe(Effect.scoped),
+      );
+    });
+
+    describe('list', () => {
+      it.effect('Items соседних Wishlist не попадают в список', () =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp;
+          const owner = yield* acquireUser('a@example.test');
+          const other = yield* acquireUser('b@example.test');
+          const wishlistW = yield* insertWishlist(owner.id, 'private');
+          const wishlistV = yield* insertWishlist(owner.id, 'private');
+          const wishlistU = yield* insertWishlist(other.id, 'public');
+          const first = yield* insertFullItem(wishlistW);
+          const second = yield* insertFullItem(wishlistW);
+          yield* insertFullItem(wishlistV);
+          yield* insertFullItem(wishlistU);
+
+          const response = yield* getPath(
+            app,
+            owner.cookie,
+            itemsPath(wishlistW),
+          );
+
+          expect(response.status).toBe(200);
+          const { ids } = yield* listIds(response);
+          expect(new Set(ids)).toEqual(new Set([first, second]));
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека: IH, IM, IL созданы в этом порядке, и порядок по одному createdAt был бы обратным.
+      it.effect.each(['', '?sort=priority'])('Разные priority: %j', (query) =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp;
+          const owner = yield* acquireUser('a@example.test');
+          const wishlistId = yield* insertWishlist(owner.id, 'private');
+          const low = yield* insertSortedItem(
+            wishlistId,
+            1,
+            '2026-10-03T10:00:00.000Z',
+          );
+          const medium = yield* insertSortedItem(
+            wishlistId,
+            2,
+            '2026-10-02T10:00:00.000Z',
+          );
+          const high = yield* insertSortedItem(
+            wishlistId,
+            3,
+            '2026-10-01T10:00:00.000Z',
+          );
+
+          const response = yield* getPath(
+            app,
+            owner.cookie,
+            `${itemsPath(wishlistId)}${query}`,
+          );
+
+          expect(response.status).toBe(200);
+          expect(yield* listIds(response)).toEqual({
+            ids: [high, medium, low],
+            nextCursor: null,
+          });
+        }).pipe(Effect.scoped),
+      );
+
+      it.effect('Продолжение списка Items по курсору', () =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp;
+          const owner = yield* acquireUser('a@example.test');
+          const wishlistId = yield* insertWishlist(owner.id, 'private');
+          const low = yield* insertSortedItem(
+            wishlistId,
+            1,
+            '2026-10-03T10:00:00.000Z',
+          );
+          const medium = yield* insertSortedItem(
+            wishlistId,
+            2,
+            '2026-10-02T10:00:00.000Z',
+          );
+          const high = yield* insertSortedItem(
+            wishlistId,
+            3,
+            '2026-10-01T10:00:00.000Z',
+          );
+          const path = `${itemsPath(wishlistId)}?limit=2`;
+
+          const first = yield* listIds(yield* getPath(app, owner.cookie, path));
+          expect(first.ids).toEqual([high, medium]);
+          expect(first.nextCursor).toEqual(expect.any(String));
+
+          const second = yield* listIds(
+            yield* getPath(
+              app,
+              owner.cookie,
+              `${path}&cursor=${first.nextCursor}`,
+            ),
+          );
+          expect(second).toEqual({ ids: [low], nextCursor: null });
+        }).pipe(Effect.scoped),
+      );
+
+      it.effect('Неизвестная сортировка списка Items', () =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp;
+          const owner = yield* acquireUser('a@example.test');
+          const wishlistId = yield* insertWishlist(owner.id, 'private');
+
+          const response = yield* getPath(
+            app,
+            owner.cookie,
+            `${itemsPath(wishlistId)}?sort=priceAsc`,
+          );
+
+          expectProblem(response, 400);
+          expect(yield* readJson(response)).toMatchObject({
+            code: 'REQUEST_VALIDATION_FAILED',
+            instance: itemsPath(wishlistId),
+          });
         }).pipe(Effect.scoped),
       );
     });

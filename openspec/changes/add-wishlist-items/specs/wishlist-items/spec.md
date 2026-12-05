@@ -163,7 +163,7 @@ Wishlist.
 
 - **GIVEN** у A действует Session; PostgreSQL доступен
 - **AND** A владеет Wishlist W ровно с 3 Items: IL с `priority: low`, IM с `priority: medium`, IH с `priority: high`,
-  созданными в этом порядке
+  созданными в порядке IH, IM, IL: самый новый IL, и порядок по одному `createdAt` даёт другой ответ
 - **WHEN** A отправляет `GET /api/wishlists/<id W>/items` без `sort` либо с `sort=priority`
 - **THEN** `items` содержит ровно IH, IM, IL в этом порядке
 

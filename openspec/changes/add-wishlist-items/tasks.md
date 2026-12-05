@@ -80,7 +80,7 @@
       чужого Public Wishlist», «Посетитель читает Item с sourceUrl». Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/handlers` и
       `pnpm --filter @wishlist/api check-types` проходят.
-- [ ] 6.2 HTTP-тесты списка: «Items соседних Wishlist не попадают в список», «Разные priority», «Продолжение списка
+- [x] 6.2 HTTP-тесты списка: «Items соседних Wishlist не попадают в список», «Разные priority», «Продолжение списка
       Items по курсору», «Неизвестная сортировка списка Items». Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/handlers` проходит.
 - [ ] 6.3 HTTP-тесты изменения и удаления: «Владелец меняет все поля Item», «Сброс цены», «updatedAt Wishlist после

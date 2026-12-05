@@ -495,7 +495,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
     });
 
     describe('listReadable', () => {
-      // Спека «Разные priority»: IL, IM, IH созданы в этом порядке.
+      // Спека «Разные priority»: IH, IM, IL созданы в этом порядке, и ни createdAt, ни id не дают ожидаемый порядок.
       it.effect('orders Items from high to low priority', () =>
         Effect.gen(function* () {
           const repository = yield* WishlistItemRepository;
@@ -507,7 +507,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
           yield* insertSortedItem(wishlistId, {
             id: low,
             priority: 1,
-            createdAt: new Date('2026-10-01T10:00:00.000Z'),
+            createdAt: new Date('2026-10-03T10:00:00.000Z'),
           });
           yield* insertSortedItem(wishlistId, {
             id: medium,
@@ -517,7 +517,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
           yield* insertSortedItem(wishlistId, {
             id: high,
             priority: 3,
-            createdAt: new Date('2026-10-03T10:00:00.000Z'),
+            createdAt: new Date('2026-10-01T10:00:00.000Z'),
           });
 
           const page = yield* repository.listReadable(ownerId, wishlistId, {
