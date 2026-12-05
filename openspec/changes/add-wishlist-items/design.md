@@ -48,7 +48,7 @@ wishlist_items
   priority        smallint        NOT NULL, CHECK BETWEEN 1 AND 3
   comment         varchar(1000)   NULL, CHECK btrim(comment) <> ''
   created_at      timestamptz(3)  NOT NULL, default now()
-  updated_at      timestamptz(3)  NOT NULL, default now()
+  updated_at      timestamptz(3)  NOT NULL, default now(); при UPDATE ставит триггер (миграция 0007)
   CHECK (price_amount IS NULL) = (price_currency IS NULL)
   INDEX (wishlist_id, priority DESC, created_at DESC, id DESC)
 ```
@@ -56,6 +56,12 @@ wishlist_items
 Типы и длины повторяют `wishlists` из миграции `0004`: `varchar(n)` режет длину, `CHECK` с `btrim` запрещает пустую
 строку. `numeric(9,2)` вмещает 7 цифр до точки и 2 после: максимум 9 999 999,99, а `CHECK` режет до 1 000 000. Полную
 проверку URL делает Schema; `CHECK` на префикс `https://` ловит запись в обход API.
+
+`updated_at` при UPDATE ставит триггер `set_updated_at` из миграции `0007` (решение владельца 2026-12-05): код
+repository не перечисляет `updated_at` в `SET`. Триггер стоит на всех таблицах с `updated_at`, и тест
+`updated-at.migration.test.ts` падает, если новая таблица с этой колонкой осталась без триггера. Отвергнут вариант
+`` updatedAt: sql`now()` `` в каждом UPDATE: забытое поле ловит только тест на `updatedAt`, а он есть не у каждой
+таблицы.
 
 Индекс повторяет порядок пресета `priority` внутри одного Wishlist: PostgreSQL встаёт на курсор и читает `limit + 1`
 строк, как индекс `0005` для Wishlist.
@@ -68,7 +74,7 @@ wishlist_items
 create:  INSERT INTO wishlist_items (...) SELECT ... FROM wishlists
          WHERE wishlists.id = :wishlistId AND wishlists.owner_id = :viewerId
          RETURNING ...
-update:  UPDATE wishlist_items SET ..., updated_at = now()
+update:  UPDATE wishlist_items SET ...
          WHERE id = :itemId AND wishlist_id = :wishlistId
            AND EXISTS (SELECT 1 FROM wishlists WHERE id = :wishlistId AND owner_id = :viewerId)
          RETURNING ...
@@ -151,10 +157,16 @@ Schema после trim разбирает строку через `new URL(...)`
 
 ### 8. Ошибки
 
-- Новая ошибка `WishlistItemNotFoundError { id: itemId }` и problem-тело 404 `WISHLIST_ITEM_NOT_FOUND` через
-  `makeNotFoundBody`.
-- `WishlistForbiddenError` и `WishlistNotFoundError` переиспользуются с `id` Wishlist; `instance` равен пути запроса,
-  поэтому тело 403 на маршруте Item отличается от тела на маршруте Wishlist только `instance`.
+- Новая доменная ошибка `WishlistItemNotFoundError { id: itemId }`. Service переиспользует `WishlistForbiddenError` и
+  `WishlistNotFoundError` с `id` Wishlist.
+- `instance` равен пути запроса. `domainProblem` строит тело только из полей ошибки, а у ошибок нет второго id и
+  маршрута: `WishlistForbiddenProblem` выдал бы `/api/wishlists/<W>` вместо `/api/wishlists/<W>/items/<I>`.
+- Решение владельца 2026-12-04 (вариант B): handler маршрута Item переводит три доменные ошибки в HTTP-ошибки
+  `{ id, instance }`, где `instance` берётся из `getRequestPathname`. Так же строят `instance` ответы 400 и 5xx.
+  Эндпоинты Item объявляют только HTTP-ошибки, поэтому забытый перевод ловит `tsc`.
+- Отвергнут вариант A: ошибка несёт все id и строит путь сама. Для 403/404 Wishlist на маршрутах Item ошибкам Wishlist
+  понадобились бы `itemId` и знание маршрута.
+- Тексты тел 403 и 404 Wishlist общие с модулем `wishlists`: тело на маршруте Item отличается только `instance`.
 
 ## Risks / Trade-offs
 
