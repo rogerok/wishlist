@@ -17,6 +17,11 @@
       нарушению на каждый `CHECK`), «Каскадное удаление Wishlist» на уровне SQL; чтение `price_amount` через `pg`
       возвращает строку `"19.90"`. Доказательство: `pnpm --filter @wishlist/api test src/infra/db/migrations` и
       `pnpm --filter @wishlist/api db:check` проходят.
+- [x] 1.2 Миграция `0007_updated_at_trigger.ts`: функция `set_updated_at` и `BEFORE UPDATE` триггер на `users`,
+      `password_credentials`, `wishlists`, `wishlist_items` (design, решение 1). `` updatedAt: sql`now()` `` убран из
+      repository `users` и `wishlists`. Тесты в `infra/db/migrations/updated-at.migration.test.ts`: UPDATE без
+      `updated_at` сдвигает его, ручное значение перезаписывается, у каждой таблицы с `updated_at` есть триггер.
+      Доказательство: `pnpm --filter @wishlist/api test src/infra/db/migrations` проходит, без `0007` тест падает.
 
 ## 2. Схемы
 
@@ -36,19 +41,21 @@
 
 ## 3. Ошибки
 
-- [ ] 3.1 `WishlistItemNotFoundError` в `wishlist-items.errors.ts` и problem-тело 404 `WISHLIST_ITEM_NOT_FOUND` в
-      `api/wishlist-items.api.errors.ts` (design, решение 8). Тест encode проверяет точный JSON тела из требования
-      «Отсутствующий Item в доступном Wishlist». Доказательство:
+- [x] 3.1 `WishlistItemNotFoundError` в `wishlist-items.errors.ts`. В `api/wishlist-items.api.errors.ts` три
+      HTTP-ошибки маршрутов Item с `instance` из пути запроса и их problem-тела: 404 `WISHLIST_ITEM_NOT_FOUND`,
+      404 `WISHLIST_NOT_FOUND`, 403 `WISHLIST_FORBIDDEN` (design, решение 8, вариант B). Тесты encode проверяют точный
+      JSON тел из требований «Отсутствующий Item в доступном Wishlist», «Отказ записи в чужой Public Wishlist» и
+      «Неразличимость скрытого и отсутствующего Wishlist для Items». Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/api` проходит.
 
 ## 4. Repository
 
-- [ ] 4.1 `create` через `INSERT … SELECT` своего Wishlist и `getReadable` через JOIN с условием видимости (design,
+- [x] 4.1 `create` через `INSERT … SELECT` своего Wishlist и `getReadable` через JOIN с условием видимости (design,
       решения 2 и 3). Тесты в `repository/wishlist-items.repository.test.ts`: create в свой Wishlist возвращает Item, в
       чужой возвращает `None` и ничего не пишет; `getReadable` видит Item своего и чужого Public Wishlist, не видит
       Item чужого Private и Item другого Wishlist. Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/repository` проходит.
-- [ ] 4.2 `update` и `deleteOwn` с условием владения родителем, `` updatedAt: sql`now()` `` (design, решение 2). Тесты:
+- [x] 4.2 `update` и `deleteOwn` с условием владения родителем (design, решение 2), `updated_at` ставит триггер 1.2. Тесты:
       чужой Wishlist и Item другого Wishlist → `None` либо `false` без изменений; «updatedAt Item сдвигается,
       createdAt нет»; `updatedAt` Wishlist не меняется. Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/repository` проходит.
