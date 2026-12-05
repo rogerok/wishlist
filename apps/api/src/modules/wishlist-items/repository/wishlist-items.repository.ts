@@ -1,24 +1,29 @@
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import type { OperationFailed } from '#infra/errors/operation-failed.js';
+import type { PageCursor } from '#infra/pagination/keyset.js';
 import type { UserId } from '#modules/users/schemas/user.schema.js';
 import type { WishlistItemBody } from '#modules/wishlist-items/schemas/wishlist-item-body.schema.js';
 import type {
   WishlistItem,
   WishlistItemId,
 } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
+import type { PriorityCursor } from '#modules/wishlist-items/wishlist-items.sorts.js';
 import type { WishlistId } from '#modules/wishlists/schemas/wishlist.schema.js';
+import type { WithCursor } from '#modules/wishlists/wishlists.sorts.js';
 
 import { DB } from '#infra/db/db.service.js';
 import {
   invalidRecordFailed,
   sqlOperationFailed,
 } from '#infra/db/repository-failure.js';
+import { prepareKeyset } from '#infra/pagination/keyset.js';
 import { WishlistItemsOperations } from '#modules/wishlist-items/schemas/wishlist-item-operations.schema.js';
 import {
   WishlistItemFromRowSchema,
   WishlistItemPriorityFromSmallintSchema,
 } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
+import { wishlistItemsSort } from '#modules/wishlist-items/wishlist-items.sorts.js';
 
 const source = 'wishlistItemsRepository';
 
@@ -73,6 +78,16 @@ interface WishlistItemsRepositoryShape {
     wishlistId: WishlistId,
     itemId: WishlistItemId,
   ) => Effect.Effect<Option.Option<WishlistItem>, OperationFailed>;
+  // Страница Items одного Wishlist. Скрытый Wishlist даёт пустую страницу: отличить его от Wishlist без Items должен
+  // service первым запросом (design, решение 3).
+  readonly listReadable: (
+    viewerId: UserId,
+    wishlistId: WishlistId,
+    page: PageCursor<PriorityCursor>,
+  ) => Effect.Effect<
+    WithCursor<WishlistItem, PriorityCursor | null>,
+    OperationFailed
+  >;
 }
 
 export class WishlistItemRepository extends Context.Service<
@@ -157,6 +172,38 @@ export const WishlistItemRepositoryLive = Layer.effect(
         return yield* getSomeOrNone(row, WishlistItemsOperations.getReadable);
       });
 
+    const listReadable: WishlistItemsRepositoryShape['listReadable'] = (
+      viewerId,
+      wishlistId,
+      page,
+    ) =>
+      Effect.gen(function* () {
+        const keyset = yield* prepareKeyset(wishlistItemsSort.priority, page);
+
+        const rows = yield* db
+          .selectFrom('wishlistItems')
+          .innerJoin('wishlists', 'wishlists.id', 'wishlistItems.wishlistId')
+          .where('wishlistItems.wishlistId', '=', wishlistId)
+          .where((eb) =>
+            eb.or([
+              eb('wishlists.ownerId', '=', viewerId),
+              eb('wishlists.visibility', '=', 'public'),
+            ]),
+          )
+          .selectAll('wishlistItems')
+          .$call(keyset.apply)
+          .pipe(
+            Effect.mapError(mapRepoError(WishlistItemsOperations.listReadable)),
+          );
+
+        const { items, nextCursor } = keyset.toPage(rows);
+        const decoded = yield* Effect.forEach(items, (row) =>
+          decodeRow(row, WishlistItemsOperations.listReadable),
+        );
+
+        return { items: decoded, nextCursor };
+      });
+
     const update: WishlistItemsRepositoryShape['update'] = (
       viewerId,
       wishlistId,
@@ -222,6 +269,6 @@ export const WishlistItemRepositoryLive = Layer.effect(
           Effect.map((rows) => !!rows.length),
         );
 
-    return { create, getReadable, update, deleteOwn };
+    return { create, getReadable, listReadable, update, deleteOwn };
   }),
 );

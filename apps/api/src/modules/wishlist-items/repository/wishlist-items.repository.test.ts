@@ -86,6 +86,31 @@ const insertItem = (wishlistId: WishlistId) =>
     );
   });
 
+type SortedItem = {
+  createdAt: Date;
+  id: string;
+  priority: number;
+};
+
+// id и createdAt задаёт тест: порядок по id идёт против ожидаемого, и ключ только из id даёт неверный порядок.
+const insertSortedItem = (
+  wishlistId: WishlistId,
+  { createdAt, id, priority }: SortedItem,
+) =>
+  SqlClient.pipe(
+    Effect.flatMap(
+      (sql) => sql`
+        INSERT INTO "public"."wishlist_items"
+          ("id", "wishlist_id", "title", "priority", "created_at")
+        VALUES (${id}, ${wishlistId}, 'Lamp', ${priority}, ${createdAt})
+      `,
+    ),
+    Effect.orDie,
+  );
+
+const idOf = (index: number) =>
+  `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+
 const countItems = (wishlistId: WishlistId) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient;
@@ -465,6 +490,138 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
 
           expect(deleted).toBe(false);
           expect(Option.isSome(yield* readItem(itemOfV))).toBe(true);
+        }).pipe(Effect.scoped),
+      );
+    });
+
+    describe('listReadable', () => {
+      // Спека «Разные priority»: IL, IM, IH созданы в этом порядке.
+      it.effect('orders Items from high to low priority', () =>
+        Effect.gen(function* () {
+          const repository = yield* WishlistItemRepository;
+          const ownerId = yield* acquireUser('list-priority@example.test');
+          const wishlistId = yield* insertWishlist(ownerId, 'private');
+          const low = idOf(3);
+          const medium = idOf(2);
+          const high = idOf(1);
+          yield* insertSortedItem(wishlistId, {
+            id: low,
+            priority: 1,
+            createdAt: new Date('2026-10-01T10:00:00.000Z'),
+          });
+          yield* insertSortedItem(wishlistId, {
+            id: medium,
+            priority: 2,
+            createdAt: new Date('2026-10-02T10:00:00.000Z'),
+          });
+          yield* insertSortedItem(wishlistId, {
+            id: high,
+            priority: 3,
+            createdAt: new Date('2026-10-03T10:00:00.000Z'),
+          });
+
+          const page = yield* repository.listReadable(ownerId, wishlistId, {
+            limit: 20,
+          });
+
+          expect(page.items.map(({ id }) => id)).toEqual([high, medium, low]);
+          expect(page.nextCursor).toBeNull();
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека «Равный priority»: I2 и I3 созданы в одну миллисекунду, у I3 id больше.
+      it.effect(
+        'orders Items with equal priority by createdAt, then by id',
+        () =>
+          Effect.gen(function* () {
+            const repository = yield* WishlistItemRepository;
+            const ownerId = yield* acquireUser('list-equal@example.test');
+            const wishlistId = yield* insertWishlist(ownerId, 'private');
+            const i1 = idOf(3);
+            const i2 = idOf(1);
+            const i3 = idOf(2);
+            yield* insertSortedItem(wishlistId, {
+              id: i1,
+              priority: 2,
+              createdAt: new Date('2026-10-01T10:00:00.000Z'),
+            });
+            yield* insertSortedItem(wishlistId, {
+              id: i2,
+              priority: 2,
+              createdAt: new Date('2026-10-02T10:00:00.000Z'),
+            });
+            yield* insertSortedItem(wishlistId, {
+              id: i3,
+              priority: 2,
+              createdAt: new Date('2026-10-02T10:00:00.000Z'),
+            });
+
+            const page = yield* repository.listReadable(ownerId, wishlistId, {
+              limit: 20,
+            });
+
+            expect(page.items.map(({ id }) => id)).toEqual([i3, i2, i1]);
+          }).pipe(Effect.scoped),
+      );
+
+      // Спека «Items соседних Wishlist не попадают в список».
+      it.effect('returns only Items of the requested Wishlist', () =>
+        Effect.gen(function* () {
+          const repository = yield* WishlistItemRepository;
+          const ownerA = yield* acquireUser('list-neighbors-a@example.test');
+          const ownerB = yield* acquireUser('list-neighbors-b@example.test');
+          const wishlistW = yield* insertWishlist(ownerA, 'private');
+          const wishlistV = yield* insertWishlist(ownerA, 'private');
+          const wishlistU = yield* insertWishlist(ownerB, 'public');
+          const first = yield* insertItem(wishlistW);
+          const second = yield* insertItem(wishlistW);
+          yield* insertItem(wishlistV);
+          yield* insertItem(wishlistU);
+
+          const page = yield* repository.listReadable(ownerA, wishlistW, {
+            limit: 20,
+          });
+
+          expect(new Set(page.items.map(({ id }) => id))).toEqual(
+            new Set([first, second]),
+          );
+        }).pipe(Effect.scoped),
+      );
+
+      it.effect('returns Items of a foreign Public Wishlist', () =>
+        Effect.gen(function* () {
+          const repository = yield* WishlistItemRepository;
+          const ownerId = yield* acquireUser('list-public-owner@example.test');
+          const strangerId = yield* acquireUser(
+            'list-public-stranger@example.test',
+          );
+          const wishlistId = yield* insertWishlist(ownerId, 'public');
+          const itemId = yield* insertItem(wishlistId);
+
+          const page = yield* repository.listReadable(strangerId, wishlistId, {
+            limit: 20,
+          });
+
+          expect(page.items.map(({ id }) => id)).toEqual([itemId]);
+        }).pipe(Effect.scoped),
+      );
+
+      // Видимость проверяет и сам запрос списка: Wishlist мог стать Private после проверки в service.
+      it.effect('returns an empty page for a foreign Private Wishlist', () =>
+        Effect.gen(function* () {
+          const repository = yield* WishlistItemRepository;
+          const ownerId = yield* acquireUser('list-private-owner@example.test');
+          const strangerId = yield* acquireUser(
+            'list-private-stranger@example.test',
+          );
+          const wishlistId = yield* insertWishlist(ownerId, 'private');
+          yield* insertItem(wishlistId);
+
+          const page = yield* repository.listReadable(strangerId, wishlistId, {
+            limit: 20,
+          });
+
+          expect(page).toStrictEqual({ items: [], nextCursor: null });
         }).pipe(Effect.scoped),
       );
     });

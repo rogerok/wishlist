@@ -59,7 +59,7 @@
       чужой Wishlist и Item другого Wishlist → `None` либо `false` без изменений; «updatedAt Item сдвигается,
       createdAt нет»; `updatedAt` Wishlist не меняется. Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/repository` проходит.
-- [ ] 4.3 Пресет `priority` и `listReadable` (design, решения 3 и 6). Тесты: «Разные priority», «Равный priority»,
+- [x] 4.3 Пресет `priority` и `listReadable` (design, решения 3 и 6). Тесты: «Разные priority», «Равный priority»,
       Items соседних Wishlist не попадают; property-тест полного обхода по образцу
       `wishlists.repository.property.test.ts`. Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/repository` проходит.
