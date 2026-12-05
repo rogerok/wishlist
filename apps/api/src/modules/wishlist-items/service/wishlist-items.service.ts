@@ -50,10 +50,7 @@ export interface WishlistItemsServiceShape {
     itemId: WishlistItemId,
   ) => Effect.Effect<
     WishlistItem,
-    | OperationFailed
-    | WishlistForbiddenError
-    | WishlistItemNotFoundError
-    | WishlistNotFoundError
+    OperationFailed | WishlistItemNotFoundError | WishlistNotFoundError
   >;
   readonly listReadable: (
     viewerId: UserId,
@@ -132,8 +129,6 @@ export const WishlistItemsServiceLive = Layer.effect(
           : Effect.fail(new WishlistNotFoundError({ id: wishlistId }));
       });
 
-    // Пустая страница не отличает «Wishlist скрыт» от «Items нет», поэтому видимость проверяет первый запрос
-    // (design, решение 3).
     const listReadable: WishlistItemsServiceShape['listReadable'] = (
       viewerId,
       wishlistId,

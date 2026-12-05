@@ -74,7 +74,7 @@
 
 ## 6. HTTP
 
-- [ ] 6.1 API-группа с пятью эндпоинтами, handlers, `wishlist-items.module.ts`, подключение в `infra/api/api.ts` и Layer
+- [x] 6.1 API-группа с пятью эндпоинтами, handlers, `wishlist-items.module.ts`, подключение в `infra/api/api.ts` и Layer
       приложения. HTTP-тесты create и read: «Item только с title», «Item со всеми полями», «Ответ create соответствует
       записи», «Сумма дополняется нулями», «Владелец читает Items своего Private Wishlist», «Посетитель читает Items
       чужого Public Wishlist», «Посетитель читает Item с sourceUrl». Доказательство:
