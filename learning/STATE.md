@@ -4,9 +4,9 @@
 
 ## Сейчас
 
-Шаг: раздел 5, change `add-wishlist-items`: все задачи 1.1–7.1 закрыты.
-Следующее действие: `pnpm exec openspec archive add-wishlist-items`, затем `sych review` и PR в `main` → change в
-`openspec/changes/archive/`, PR открыт. После него change `add-wishlist-item-price-sort` (roadmap 5.5).
+Шаг: раздел 5, change `add-wishlist-items` закрыт и в архиве `2026-12-05-add-wishlist-items`.
+Следующее действие: `sych review` и PR ветки `feat/wishlist-items` в `main` → PR открыт. После него change
+`add-wishlist-item-price-sort` (roadmap 5.5).
 
 ## Проверено
 
