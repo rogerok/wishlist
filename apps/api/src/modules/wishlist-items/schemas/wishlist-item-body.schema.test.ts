@@ -158,7 +158,6 @@ describe('WishlistItemBodySchema', () => {
     ).toBeResultSuccess(minimalBody);
   });
 
-  // TODO(you): isHttpsUrl и сумма.
   it('Item со всеми полями', () => {
     expect(
       decodeStrict({

@@ -72,7 +72,6 @@ describe('WishlistItemSourceUrlInputSchema', () => {
     );
   });
 
-  // TODO(you): isHttpsUrl.
   it.each([
     {
       name: 'URL с query в пробелах',
@@ -102,7 +101,6 @@ describe('WishlistItemPrioritySchema', () => {
   );
 });
 
-// TODO(you): WishlistItemPriorityFromSmallintSchema.
 describe('WishlistItemPriorityFromSmallintSchema', () => {
   const pairs = [
     { smallint: 1, priority: 'low' },
@@ -131,7 +129,6 @@ describe('WishlistItemPriorityFromSmallintSchema', () => {
   });
 });
 
-// TODO(you): WishlistItemPriceAmountSchema.
 describe('WishlistItemPriceSchema', () => {
   it('Пустая цена', () => {
     expect(decode(WishlistItemPriceSchema, null)).toBeResultSuccess(null);
@@ -192,7 +189,6 @@ describe('WishlistItemPriceSchema', () => {
   });
 });
 
-// TODO(you): WishlistItemFromRowSchema. Нужны также priority и сумма.
 describe('WishlistItemFromRowSchema', () => {
   const createdAt = new Date('2026-11-24T10:00:00.000Z');
   const updatedAt = new Date('2026-11-24T11:00:00.000Z');
