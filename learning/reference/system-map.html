@@ -11,7 +11,7 @@
     <div class="eyebrow">Справочник · архитектура API · 10 минут</div>
     <h1>Два графа: что собирается при старте и что выполняется на каждый запрос</h1>
     <p class="lede">Цель: для любого файла в <code>apps/api/src</code> назвать его место на карте и путь, по которому до него доходит запрос.</p>
-    <div class="toplinks"><a class="button" href="#layers">Сборка</a><a class="button" href="#request">Запрос</a><a class="button" href="#wishlist">Wishlist</a><a class="button" href="#errors">Ошибки</a><a class="button" href="#tables">Таблицы</a><a class="button" href="#folders">Папки модуля</a></div>
+    <div class="toplinks"><a class="button" href="#layers">Сборка</a><a class="button" href="#request">Запрос</a><a class="button" href="#wishlist">Wishlist</a><a class="button" href="#items">Items</a><a class="button" href="#errors">Ошибки</a><a class="button" href="#tables">Таблицы</a><a class="button" href="#folders">Папки модуля</a></div>
   </header>
   <div class="shell"><main>
 
@@ -27,15 +27,19 @@ flowchart TB
   api --> uh["UsersHandlersLive"]
   api --> ah["AuthHandlersLive"]
   api --> wh["WishlistsHandlersLive"]
+  api --> ih["WishlistItemsHandlersLive"]
   app --> um["UsersModuleLive — UsersService + UsersRepository"]
   app --> am["AuthModuleLive — AuthService, 3 репозитория, PasswordHasher, TokenGenerator"]
   app --> wm["WishlistsModuleLive — WishlistsService + WishlistRepository"]
+  app --> im["WishlistItemsModuleLive — WishlistItemsService + WishlistItemRepository + WishlistRepository"]
   uh -. "UsersService" .-> um
   ah -. "AuthService" .-> am
   wh -. "WishlistsService" .-> wm
+  ih -. "WishlistItemsService" .-> im
   um --> db["DBLive — Kysely + CamelCasePlugin"]
   am --> db
   wm --> db
+  im --> db
   db --> pg["PgClientLive — пул соединений PostgreSQL"]
 </pre>
       <p class="diagram-caption">Пунктир: handler получает сервис из Context. Связь появляется в <code>server.ts</code>: <code>HttpLive.pipe(Layer.provide(AppServicesLive))</code>.</p>
@@ -45,6 +49,7 @@ flowchart TB
         <tr><td>HTTP-контракт</td><td><a href="../../apps/api/src/infra/api/api.ts"><code>infra/api/api.ts</code></a>, <a href="../../apps/api/src/infra/api/api-live.ts"><code>infra/api/api-live.ts</code></a></td></tr>
         <tr><td>Auth</td><td><a href="../../apps/api/src/modules/auth/auth.module.ts"><code>modules/auth/auth.module.ts</code></a></td></tr>
         <tr><td>Wishlist</td><td><a href="../../apps/api/src/modules/wishlists/wishlists.module.ts"><code>modules/wishlists/wishlists.module.ts</code></a></td></tr>
+        <tr><td>Wishlist Items</td><td><a href="../../apps/api/src/modules/wishlist-items/wishlist-items.module.ts"><code>modules/wishlist-items/wishlist-items.module.ts</code></a></td></tr>
       </tbody></table>
       <p class="callout"><strong>Почему это важно.</strong> Код внутри конструктора Layer выполняется один раз. Если там вызвать <code>randomBytes</code>, все запросы получат одни и те же байты. Код внутри функции сервиса выполняется на каждый вызов.</p>
     </section>
@@ -189,6 +194,44 @@ sequenceDiagram
       </tbody></table>
     </section>
 
+    <section class="card" id="items">
+      <h2>3а. Wishlist Items: права через родительский Wishlist</h2>
+      <p>Пять маршрутов под <code>/api/wishlists/:wishlistId/items</code>. У Item нет своего владельца: каждый SQL проверяет владельца или видимость родительского Wishlist в том же запросе.</p>
+<pre class="mermaid">
+sequenceDiagram
+  participant C as Клиент B
+  participant H as WishlistItemsHandlers
+  participant S as WishlistItemsService
+  participant IR as WishlistItemRepository
+  participant WR as WishlistRepository
+  C->>H: DELETE /api/wishlists/W/items/I, cookie B
+  H->>S: delete(B, W, I)
+  S->>IR: DELETE … WHERE id = I AND wishlist_id = W AND EXISTS (W, owner_id = B)
+  IR-->>S: false, 0 строк
+  S->>WR: resolveItemMiss: getReadableById(B, W)
+  alt W не виден B
+    S-->>H: WishlistNotFoundError
+    H-->>C: 404 WISHLIST_NOT_FOUND, instance = путь запроса
+  else W виден, владелец не B
+    S-->>H: WishlistForbiddenError
+    H-->>C: 403 WISHLIST_FORBIDDEN
+  else W принадлежит B
+    S-->>H: WishlistItemNotFoundError
+    H-->>C: 404 WISHLIST_ITEM_NOT_FOUND
+  end
+</pre>
+      <p class="diagram-caption">Владение проверяется раньше существования Item: B на чужом Public Wishlist получает 403 и для отсутствующего Item, поэтому не узнает, какие Items там есть. Чтение и список различают только «Wishlist не виден» и «Item нет». Список сначала проверяет видимость Wishlist: пустая страница не отличает скрытый Wishlist от Wishlist без Items. Handler переводит доменные ошибки в HTTP-ошибки через <code>itemMissToHttp</code>: эндпоинты объявляют только HTTP-ошибки, и непереведённая ошибка не скомпилируется.</p>
+      <p>Список сортирует пресет <code>priority</code>: ключ <code>(priority DESC, created_at DESC, id DESC)</code>. Запрос соединяет <code>wishlist_items</code> с <code>wishlists</code>, поэтому каждая колонка ключа называет таблицу: <code>created_at</code> есть в обеих, и без имени таблицы условие курсора со второй страницы падает с <code>ambiguous</code>.</p>
+      <table><thead><tr><th>Слой</th><th>Файл</th></tr></thead><tbody>
+        <tr><td>Контракт</td><td><a href="../../apps/api/src/modules/wishlist-items/api/wishlist-items.api.ts"><code>api/wishlist-items.api.ts</code></a>, ошибки: <a href="../../apps/api/src/modules/wishlist-items/api/wishlist-items.api.errors.ts"><code>api/wishlist-items.api.errors.ts</code></a></td></tr>
+        <tr><td>Handlers</td><td><a href="../../apps/api/src/modules/wishlist-items/handlers/wishlist-items.handlers.ts"><code>handlers/wishlist-items.handlers.ts</code></a>, <a href="../../apps/api/src/modules/wishlist-items/handlers/wishlist-items.http-errors.ts"><code>handlers/wishlist-items.http-errors.ts</code></a></td></tr>
+        <tr><td>Service</td><td><a href="../../apps/api/src/modules/wishlist-items/service/wishlist-items.service.ts"><code>service/wishlist-items.service.ts</code></a></td></tr>
+        <tr><td>Repository</td><td><a href="../../apps/api/src/modules/wishlist-items/repository/wishlist-items.repository.ts"><code>repository/wishlist-items.repository.ts</code></a></td></tr>
+        <tr><td>Пресет сортировки</td><td><a href="../../apps/api/src/modules/wishlist-items/wishlist-items.sorts.ts"><code>wishlist-items.sorts.ts</code></a>, query: <a href="../../apps/api/src/modules/wishlist-items/schemas/wishlist-items-list-query.schema.ts"><code>schemas/wishlist-items-list-query.schema.ts</code></a></td></tr>
+        <tr><td>Спецификация</td><td><a href="../../openspec/changes/add-wishlist-items/specs/wishlist-items/spec.md"><code>add-wishlist-items</code></a>, решения: <a href="../../openspec/changes/add-wishlist-items/design.md"><code>design.md</code></a></td></tr>
+      </tbody></table>
+    </section>
+
     <section class="card" id="errors">
       <h2>4. Ошибки переводятся на каждой границе</h2>
 <pre class="mermaid">
@@ -222,6 +265,7 @@ erDiagram
   users ||--o| password_credentials : "пароль"
   users ||--o{ sessions : "сессии"
   users ||--o{ wishlists : "владелец"
+  wishlists ||--o{ wishlist_items : "Items"
   users {
     uuid id PK
     varchar email "уникален без учёта регистра"
@@ -247,8 +291,19 @@ erDiagram
     visibility visibility "private или public"
     timestamptz created_at "индекс (owner_id, created_at DESC, id DESC)"
   }
+  wishlist_items {
+    uuid id PK
+    uuid wishlist_id FK
+    varchar title "1-255, не пустой после btrim"
+    varchar source_url "NULL или https://, до 2048"
+    numeric price_amount "NULL или 0.01-1000000.00"
+    varchar price_currency "NULL, RUB, EUR или USD; NULL вместе с суммой"
+    smallint priority "1 low, 2 medium, 3 high"
+    varchar comment "NULL или 1-1000"
+    timestamptz created_at "индекс (wishlist_id, priority DESC, created_at DESC, id DESC)"
+  }
 </pre>
-      <p class="diagram-caption">Все FK — <code>ON DELETE CASCADE</code>: удаление user удаляет его пароль, сессии и Wishlist. Миграции: <a href="../../apps/api/src/infra/db/migrations/0001_initial.ts"><code>0001</code></a>, <a href="../../apps/api/src/infra/db/migrations/0002_auth.ts"><code>0002</code></a>, <a href="../../apps/api/src/infra/db/migrations/0003_display_name.ts"><code>0003</code></a>, <a href="../../apps/api/src/infra/db/migrations/0004_wishlists.ts"><code>0004</code></a>, <a href="../../apps/api/src/infra/db/migrations/0005_wishlists_idx.ts"><code>0005</code></a>. Индекс из <code>0005</code> повторяет порядок <code>sort=createdAt</code>: PostgreSQL встаёт на курсор и читает <code>limit + 1</code> строк, а не все Wishlist владельца. Для <code>sort=occasionDate</code> индекса нет: ключ вычисляется через <code>CASE</code>.</p>
+      <p class="diagram-caption">Все FK — <code>ON DELETE CASCADE</code>: удаление user удаляет его пароль, сессии и Wishlist, а удаление Wishlist удаляет его Items. Миграции: <a href="../../apps/api/src/infra/db/migrations/0001_initial.ts"><code>0001</code></a>, <a href="../../apps/api/src/infra/db/migrations/0002_auth.ts"><code>0002</code></a>, <a href="../../apps/api/src/infra/db/migrations/0003_display_name.ts"><code>0003</code></a>, <a href="../../apps/api/src/infra/db/migrations/0004_wishlists.ts"><code>0004</code></a>, <a href="../../apps/api/src/infra/db/migrations/0005_wishlists_idx.ts"><code>0005</code></a>, <a href="../../apps/api/src/infra/db/migrations/0006_wishlist_items.ts"><code>0006</code></a>, <a href="../../apps/api/src/infra/db/migrations/0007_updated_at_trigger.ts"><code>0007</code></a>. <code>updated_at</code> во всех таблицах ставит триггер <code>set_updated_at</code> из <code>0007</code>, репозитории его не пишут. Индекс из <code>0005</code> повторяет порядок <code>sort=createdAt</code>: PostgreSQL встаёт на курсор и читает <code>limit + 1</code> строк, а не все Wishlist владельца. Для <code>sort=occasionDate</code> индекса нет: ключ вычисляется через <code>CASE</code>.</p>
       <p class="callout"><strong>Два правила БД.</strong> <code>occasion_date</code> — тип <code>date</code>: драйвер возвращает строку <code>YYYY-MM-DD</code>, без превращения в момент времени, поэтому часовой пояс процесса её не сдвигает (<a href="../../apps/api/src/infra/db/pg-date.test.ts"><code>pg-date.test.ts</code></a>). Миграции идут только вперёд: обратных нет, локальная БД пересоздаётся.</p>
     </section>
 

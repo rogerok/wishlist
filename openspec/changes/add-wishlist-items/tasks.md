@@ -95,7 +95,7 @@
 
 ## 7. Интеграция
 
-- [ ] 7.1 Smoke на настоящем сервере и БД `api-db-5435`: signup A и B; A создаёт Public Wishlist и 3 Items с разными
+- [x] 7.1 Smoke на настоящем сервере и БД `api-db-5435`: signup A и B; A создаёт Public Wishlist и 3 Items с разными
       `priority` и одной ценой `"19.9"`; список A → порядок high, medium, low и сумма `"19.90"`; B читает список → 200;
       B делает POST → 403; A делает Wishlist Private, B читает список → 404; A удаляет Item → 204, повтор → 404; A
       удаляет Wishlist → Items исчезли. Smoke-данные удалить. Добавить таблицу `wishlist_items` и маршруты Items в
