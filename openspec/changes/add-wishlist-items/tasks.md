@@ -83,10 +83,10 @@
 - [x] 6.2 HTTP-тесты списка: «Items соседних Wishlist не попадают в список», «Разные priority», «Продолжение списка
       Items по курсору», «Неизвестная сортировка списка Items». Доказательство:
       `pnpm --filter @wishlist/api test src/modules/wishlist-items/handlers` проходит.
-- [ ] 6.3 HTTP-тесты изменения и удаления: «Владелец меняет все поля Item», «Сброс цены», «updatedAt Wishlist после
+- [x] 6.3 HTTP-тесты изменения и удаления: «Владелец меняет все поля Item», «Сброс цены», «updatedAt Wishlist после
       записи Item», «Владелец удаляет Item», «Повторный DELETE Item владельца», «Каскадное удаление Wishlist».
       Доказательство: `pnpm --filter @wishlist/api test src/modules/wishlist-items/handlers` проходит.
-- [ ] 6.4 HTTP-тесты отказов: «POST в чужой Public Wishlist», «PUT и DELETE Item чужого Public Wishlist», «Маршруты
+- [x] 6.4 HTTP-тесты отказов: «POST в чужой Public Wishlist», «PUT и DELETE Item чужого Public Wishlist», «Маршруты
       Items чужого Private Wishlist», «Одинаковое тело 404 для одного Wishlist», «Item другого Wishlist», «Посетитель
       читает отсутствующий Item», «Невалидный UUID в пути Items», матрица «Невалидное поле Item», «Клиент передаёт
       серверные поля Item», «Маршруты Items без действующей Session», «Временный отказ создания Item», «Временный
