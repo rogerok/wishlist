@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Урок: SQL модуля Items через родительский Wishlist</title>
+  <link rel="stylesheet" href="../assets/learning.css">
+  <style>
+    table.rows { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.95rem; }
+    table.rows th, table.rows td { border-bottom: 1px solid var(--line, #d8dedf); padding: 6px 8px; text-align: left; vertical-align: top; }
+    table.rows th { color: var(--muted, #56636b); font-weight: 600; }
+    td.ok { color: var(--accent, #145b5f); font-weight: 600; }
+    td.no { color: var(--danger, #8f2f37); font-weight: 600; }
+    th.item, td.item { background: var(--accent-soft, #e4f2f1); }
+    th.parent, td.parent { background: var(--warn-soft, #fff0dd); }
+    td.clash { color: var(--danger, #8f2f37); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="hero shell">
+    <div class="eyebrow">Урок · SQL Items · 12 минут</div>
+    <h1>Item не знает своего владельца, поэтому каждый запрос Items приклеивает к Item строку его Wishlist</h1>
+    <p class="lede">Разберём JOIN на четырёх строках, соберём <code>getReadable</code> и посмотрим, какие запросы ждут в задачах 4.2 и 4.3.</p>
+    <div class="toplinks">
+      <a class="button" href="../../openspec/changes/add-wishlist-items/design.md">design.md, решения 2 и 3</a>
+      <a class="button" href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN">PostgreSQL: Joined Tables</a>
+    </div>
+  </header>
+  <div class="shell"><main>
+
+    <section class="card">
+      <h2>1. Две таблицы</h2>
+<pre class="mermaid">
+erDiagram
+  wishlists ||--o{ wishlist_items : "wishlist_id"
+  wishlists {
+    uuid id
+    uuid owner_id
+    text visibility
+    text title
+  }
+  wishlist_items {
+    uuid id
+    uuid wishlist_id
+    text title
+    smallint priority
+  }
+</pre>
+      <p>Пусть в базе лежат такие строки. У A два Wishlist: W закрытый, P открытый. В каждом по одному Item.</p>
+      <table class="rows">
+        <tr><th colspan="4">wishlists</th></tr>
+        <tr><th>id</th><th>owner_id</th><th>visibility</th><th>title</th></tr>
+        <tr><td>W</td><td>A</td><td>private</td><td>Gifts</td></tr>
+        <tr><td>P</td><td>A</td><td>public</td><td>Books</td></tr>
+      </table>
+      <table class="rows">
+        <tr><th colspan="3">wishlist_items</th></tr>
+        <tr><th>id</th><th>wishlist_id</th><th>title</th></tr>
+        <tr><td>I</td><td>W</td><td>Lamp</td></tr>
+        <tr><td>J</td><td>P</td><td>Novel</td></tr>
+      </table>
+      <p>B просит Item I. Можно ли ему его показать? По строке <code>I</code> не понять: в ней нет ни владельца, ни видимости. Они лежат в строке W. Значит, запросу нужны обе строки сразу.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. JOIN склеивает Item с его Wishlist</h2>
+<pre><code>SELECT ...
+FROM wishlist_items
+JOIN wishlists ON wishlists.id = wishlist_items.wishlist_id</code></pre>
+      <p>PostgreSQL берёт каждую строку <code>wishlist_items</code>, находит в <code>wishlists</code> строку, у которой <code>id</code> равен её <code>wishlist_id</code>, и ставит их рядом в одну широкую строку:</p>
+      <table class="rows">
+        <tr><th class="item">items.id</th><th class="item">items.wishlist_id</th><th class="item">items.title</th><th class="parent">wishlists.id</th><th class="parent">owner_id</th><th class="parent">visibility</th></tr>
+        <tr><td class="item">I</td><td class="item">W</td><td class="item">Lamp</td><td class="parent">W</td><td class="parent">A</td><td class="parent">private</td></tr>
+        <tr><td class="item">J</td><td class="item">P</td><td class="item">Novel</td><td class="parent">P</td><td class="parent">A</td><td class="parent">public</td></tr>
+      </table>
+      <p>Теперь у каждого Item под рукой владелец и видимость его Wishlist. Дальше WHERE работает с этой широкой строкой как с обычной.</p>
+      <div class="callout"><code>JOIN</code> в PostgreSQL означает <code>INNER JOIN</code>: Item без своего Wishlist в результат не попадёт. Здесь таких нет: внешний ключ и <code>ON DELETE CASCADE</code> не дают Item остаться без родителя.</div>
+    </section>
+
+    <section class="card">
+      <h2>3. WHERE решает, кому что видно</h2>
+<pre><code>SELECT wishlist_items.*
+FROM wishlist_items
+JOIN wishlists ON wishlists.id = wishlist_items.wishlist_id
+WHERE wishlist_items.id = :itemId                -- ① тот Item
+  AND wishlist_items.wishlist_id = :wishlistId   -- ② лежит в Wishlist из пути
+  AND (wishlists.owner_id = :viewerId            -- ③ свой Wishlist
+       OR wishlists.visibility = 'public')       --    или открытый</code></pre>
+      <p>Четыре вызова <code>getReadable(viewerId, wishlistId, itemId)</code> на данных выше:</p>
+      <table class="rows">
+        <tr><th>вызов</th><th>①</th><th>②</th><th>③</th><th>результат</th></tr>
+        <tr><td>A, W, I</td><td class="ok">да</td><td class="ok">да</td><td class="ok">владелец</td><td class="ok">Some(I)</td></tr>
+        <tr><td>B, P, J</td><td class="ok">да</td><td class="ok">да</td><td class="ok">public</td><td class="ok">Some(J)</td></tr>
+        <tr><td>B, W, I</td><td class="ok">да</td><td class="ok">да</td><td class="no">чужой private</td><td class="no">None</td></tr>
+        <tr><td>A, W, J</td><td class="ok">да</td><td class="no">J лежит в P</td><td>не важно</td><td class="no">None</td></tr>
+      </table>
+      <p>Без условия ② последний вызов вернул бы J по пути <code>/api/wishlists/W/items/J</code>, хотя J лежит в P. Без условия ③ B прочитал бы Lamp из закрытого W.</p>
+      <p>При <code>None</code> repository не знает причину. Её выясняет service в задаче 5.1: он читает Wishlist через <code>getReadableById</code> и выбирает 404 Wishlist или 404 Item.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Ловушка: <code>selectAll()</code> без таблицы</h2>
+      <p>В обеих таблицах есть колонки <code>id</code>, <code>title</code>, <code>created_at</code> и <code>updated_at</code>. Я выполнил JOIN с <code>.selectAll()</code> на тестовой БД для Item «Lamp» в Wishlist «Gifts». Драйвер вернул такой объект:</p>
+<pre><code>item     = 33e5480e-…
+wishlist = 0e2f1a4c-…
+row = { id: "0e2f1a4c-…", wishlistId: "0e2f1a4c-…", title: "Gifts",
+        priority: 2, ownerId: "be04…", visibility: "private", … }</code></pre>
+      <p>В JavaScript-объекте не бывает двух ключей <code>id</code>. Колонки <code>wishlists</code> идут после колонок <code>wishlist_items</code> и перезаписывают их. В <code>id</code> оказался id Wishlist, в <code>title</code> «Gifts» вместо «Lamp».</p>
+      <p>Schema Item такую строку пропустит: лишние ключи она отбрасывает, а подменённые значения выглядят как валидный UUID и строка. Ошибки не будет, клиент получит Item с чужим id. Ловит это только тест, который сверяет <code>id</code>.</p>
+      <div class="callout warn"><code>.selectAll('wishlistItems')</code> выбирает только колонки Item: <code>SELECT wishlist_items.*</code>. Wishlist нужен запросу только для WHERE.</div>
+    </section>
+
+    <section class="card">
+      <h2>5. Тот же запрос в Kysely</h2>
+      <table class="rows">
+        <tr><th>SQL</th><th>Kysely</th></tr>
+        <tr><td><code>FROM wishlist_items</code></td><td><code>.selectFrom('wishlistItems')</code></td></tr>
+        <tr><td><code>JOIN wishlists ON wishlists.id = wishlist_items.wishlist_id</code></td><td><code>.innerJoin('wishlists', 'wishlists.id', 'wishlistItems.wishlistId')</code></td></tr>
+        <tr><td><code>SELECT wishlist_items.*</code></td><td><code>.selectAll('wishlistItems')</code></td></tr>
+        <tr><td><code>WHERE wishlist_items.id = $1</code></td><td><code>.where('wishlistItems.id', '=', itemId)</code></td></tr>
+        <tr><td><code>AND (… OR …)</code></td><td><code>.where((eb) =&gt; eb.or([ … , … ]))</code>, как в <code>wishlists.repository.ts:128</code></td></tr>
+      </table>
+      <p>После JOIN пиши колонки с именем таблицы: <code>'wishlistItems.id'</code>, а не <code>'id'</code>. На голое <code>id</code> PostgreSQL ответит ошибкой <code>column reference "id" is ambiguous</code>: он не знает, чей это id.</p>
+      <p>Остальное как в <code>create</code>: <code>.pipe(Effect.mapError(mapRepoError(…)))</code>, затем <code>[row]</code> и <code>getSomeOrNone</code>.</p>
+
+      <div class="parsons" data-answer="a b c d e f">
+        <p>Собери цепочку <code>getReadable</code> в порядке SQL: FROM, JOIN, SELECT, условие ①, условие ②, условие ③. Две строки лишние.</p>
+        <ul>
+          <li data-id="a"><code>.selectFrom('wishlistItems')</code></li>
+          <li data-id="b"><code>.innerJoin('wishlists', 'wishlists.id', 'wishlistItems.wishlistId')</code></li>
+          <li data-id="c"><code>.selectAll('wishlistItems')</code></li>
+          <li data-id="d"><code>.where('wishlistItems.id', '=', itemId)</code></li>
+          <li data-id="e"><code>.where('wishlistItems.wishlistId', '=', wishlistId)</code></li>
+          <li data-id="f"><code>.where((eb) =&gt; eb.or([eb('wishlists.ownerId', '=', viewerId), eb('wishlists.visibility', '=', 'public')]))</code></li>
+          <li data-id="x"><code>.selectAll()</code></li>
+          <li data-id="y"><code>.where('wishlists.ownerId', '=', viewerId)</code></li>
+        </ul>
+        <p class="parsons-why"><code>.selectAll()</code> подменит <code>id</code> и <code>title</code> Item значениями Wishlist (раздел 4). Условие только на владельца закроет от B открытый P: вызов «B, P, J» вернёт <code>None</code>.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>6. Все запросы модуля</h2>
+      <p>Одно правило для всех: право проверяется в том же запросе, что и действие. Ноль строк означает промах, причину выясняет service.</p>
+      <table class="rows">
+        <tr><th>метод, задача</th><th>кто может</th><th>как SQL проверяет право</th><th>промах</th></tr>
+        <tr><td><code>create</code>, 4.1</td><td>владелец</td><td><code>INSERT … SELECT … FROM wishlists WHERE id = W AND owner_id = viewer</code></td><td><code>None</code></td></tr>
+        <tr><td><code>getReadable</code>, 4.1</td><td>владелец или все, если public</td><td>JOIN и условия ①②③</td><td><code>None</code></td></tr>
+        <tr><td><code>update</code>, 4.2</td><td>владелец</td><td><code>UPDATE … WHERE id = I AND wishlist_id = W AND EXISTS (SELECT 1 FROM wishlists WHERE id = W AND owner_id = viewer)</code></td><td><code>None</code></td></tr>
+        <tr><td><code>deleteOwn</code>, 4.2</td><td>владелец</td><td>то же условие, что у <code>update</code></td><td><code>false</code></td></tr>
+        <tr><td><code>listReadable</code>, 4.3</td><td>как <code>getReadable</code></td><td>сначала <code>getReadableById</code> Wishlist, затем JOIN с условием ③, сортировка и <code>LIMIT</code></td><td>пустая страница</td></tr>
+      </table>
+      <p><code>EXISTS (SELECT 1 …)</code> читается как «есть хотя бы одна такая строка». Для <code>update</code> это «у viewer есть Wishlist W». Подробно разберём его в задаче 4.2.</p>
+      <p>Список делает два запроса, потому что пустая страница не отличает «Wishlist скрыт» от «Items нет». Первый запрос отвечает на это, второй читает страницу (design, решение 3).</p>
+    </section>
+
+    <section class="card">
+      <h2>7. Проверь себя</h2>
+      <details>
+        <summary>B вызывает <code>getReadable(B, P, I)</code>. P открытый, I лежит в W. Что вернёт запрос и что получит клиент?</summary>
+        <p>Запрос вернёт <code>None</code>: у строки I <code>wishlist_id = W</code>, условие ② не проходит, хотя P открытый. Service прочитает P через <code>getReadableById(B, P)</code> и получит <code>Some</code>: P открытый. Значит, Wishlist доступен, а Item в нём нет. Клиент получит 404 <code>WISHLIST_ITEM_NOT_FOUND</code> с <code>instance: /api/wishlists/P/items/I</code>.</p>
+      </details>
+    </section>
+
+  </main></div>
+  <footer class="shell">
+    <a href="0012-occasiondate-walkthrough.html">Предыдущий урок: пресет occasionDate</a> ·
+    <a href="../reference/system-map.html">Карта системы</a> ·
+    <a href="../STATE.md">Следующий шаг</a>
+    <p>Вопросы задавай агенту в чате</p>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@12.1.0/dist/mermaid.min.js"></script>
+  <script src="../assets/diagrams.js"></script>
+  <script src="../assets/parsons.js"></script>
+</body>
+</html>
