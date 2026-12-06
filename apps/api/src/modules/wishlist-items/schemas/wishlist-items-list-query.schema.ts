@@ -7,13 +7,13 @@ import {
 } from '#infra/pagination/query.js';
 import { PgInstantFromString } from '#infra/schemas/dates.schema.js';
 import { Uuid4Schema } from '#infra/schemas/uuid4.schema.js';
+import { WishlistItemPrioritySmallintSchema } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
 
 const PrioritySortSchema = Schema.Literal('priority');
 
-// Курсор хранит priority числом из колонки: 3 у high, 1 у low.
 const WishlistItemCursorSchema = Schema.Struct({
   sort: PrioritySortSchema,
-  priority: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3 })),
+  priority: WishlistItemPrioritySmallintSchema,
   createdAt: PgInstantFromString,
   id: Uuid4Schema,
 });

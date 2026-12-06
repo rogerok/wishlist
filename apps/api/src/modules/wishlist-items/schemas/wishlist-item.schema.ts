@@ -94,6 +94,14 @@ const smallintByPriority = {
   high: 3,
 } as const satisfies Record<WishlistItemPriority, number>;
 
+// Priority числом из колонки smallint: в этом виде его хранит курсор списка.
+export const WishlistItemPrioritySmallintSchema = Schema.Int.check(
+  Schema.isBetween({
+    minimum: smallintByPriority.low,
+    maximum: smallintByPriority.high,
+  }),
+);
+
 export const WishlistItemPriorityFromSmallintSchema = Schema.Int.pipe(
   Schema.decodeTo(
     WishlistItemPrioritySchema,
