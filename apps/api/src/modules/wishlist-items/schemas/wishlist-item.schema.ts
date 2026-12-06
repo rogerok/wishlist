@@ -21,6 +21,13 @@ export const WishlistItemCommentSchema = comment.stored;
 export const WishlistItemCommentInputSchema = comment.input;
 
 export const isHttpsUrl = Schema.makeFilter<string>((input) => {
+  const expectErr = 'Expected an https URL';
+  const protocol = 'https';
+
+  if (!input.startsWith(`${protocol}://`)) {
+    return expectErr;
+  }
+
   const url = URL.parse(input);
 
   if (url === null) {
@@ -28,10 +35,10 @@ export const isHttpsUrl = Schema.makeFilter<string>((input) => {
   }
 
   if (url.username || url.password) {
-    return 'Expected an https URL without credentials';
+    return `Expected an ${protocol} URL without credentials`;
   }
 
-  return url.protocol === 'https:' || 'Expected an https URL';
+  return url.protocol === `${protocol}:` || expectErr;
 });
 
 const padToTwoDecimals = (amount: string) => {

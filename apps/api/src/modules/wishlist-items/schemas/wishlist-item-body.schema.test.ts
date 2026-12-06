@@ -59,6 +59,8 @@ const flatInvalidValues = [
     [
       42,
       'http://shop.example',
+      'HTTPS://shop.example',
+      'https:shop.example',
       'ftp://shop.example',
       'javascript:alert(1)',
       'https://',
