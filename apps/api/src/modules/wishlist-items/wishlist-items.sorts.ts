@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { type Selectable, sql } from 'kysely';
+import { type Expression, type Selectable, sql } from 'kysely';
 
 import type {
   DB as Database,
@@ -77,6 +77,21 @@ const priceOf = (row: WishlistItemRow): WishlistItemPrice =>
     ? { amount: row.priceAmount, currency: row.priceCurrency }
     : null;
 
+const currencyGroup =
+  (direction: 'asc' | 'desc') => (currency: Expression<string | null>) => {
+    const currencies = WishlistItemCurrencySchema.literals; // ['RUB', 'EUR', 'USD']
+    const groupOf = (index: number) =>
+      direction === 'asc' ? index : currencies.length - index;
+    const branches = currencies.map(
+      (code, index) =>
+        sql`WHEN ${currency} = ${sql.lit(code)} THEN ${sql.lit(groupOf(index))}`,
+    );
+
+    const space = sql` `;
+
+    return sql<number>`CASE ${sql.join(branches, space)} ELSE ${sql.lit(groupOf(currencies.length))} END`;
+  };
+
 const priceAscSort: WishlistItemSort<PriceCursor<'priceAsc'>> = {
   direction: 'asc',
   key: [
@@ -84,8 +99,7 @@ const priceAscSort: WishlistItemSort<PriceCursor<'priceAsc'>> = {
       column: (eb) => eb.ref('wishlistItems.priceCurrency'),
       sqlType: 'text',
       value: (cursor) => cursor.price?.currency ?? null,
-      rule: (currency) =>
-        sql<number>`CASE WHEN ${currency} = 'RUB' THEN 0 WHEN ${currency} = 'EUR' THEN 1 WHEN ${currency} = 'USD' THEN 2 ELSE 3 END`,
+      rule: currencyGroup('asc'),
     }),
     keyPart({
       column: (eb) => eb.ref('wishlistItems.priceAmount'),
@@ -120,8 +134,7 @@ const priceDescSort: WishlistItemSort<PriceCursor<'priceDesc'>> = {
       column: (eb) => eb.ref('wishlistItems.priceCurrency'),
       sqlType: 'text',
       value: (cursor) => cursor.price?.currency ?? null,
-      rule: (currency) =>
-        sql<number>`CASE WHEN ${currency} = 'RUB' THEN 3 WHEN ${currency} = 'EUR' THEN 2 WHEN ${currency} = 'USD' THEN 1 ELSE 0 END`,
+      rule: currencyGroup('desc'),
     }),
     keyPart({
       column: (eb) => eb.ref('wishlistItems.priceAmount'),

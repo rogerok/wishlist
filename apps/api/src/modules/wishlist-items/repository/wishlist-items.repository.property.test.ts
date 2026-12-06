@@ -2,13 +2,16 @@ import { describe, expect, layer } from '@effect/vitest';
 import { Arbitrary, Array, Effect, Layer, Order, Schema } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
 
-import type { WishlistItemPrice } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
 import type { WishlistId } from '#modules/wishlists/schemas/wishlist.schema.js';
 
 import { DBLive } from '#infra/db/db.service.js';
 import { TestDatabaseLive } from '#infra/db/test-database.layer.js';
 import { UserIdSchema } from '#modules/users/schemas/user.schema.js';
 import { WishlistItemRepositoryLive } from '#modules/wishlist-items/repository/wishlist-items.repository.js';
+import {
+  insertPricedItem,
+  type PricedItem,
+} from '#modules/wishlist-items/testing/insert-priced-item.js';
 import { listAllPages } from '#modules/wishlist-items/testing/list-all-pages.js';
 import { WishlistIdSchema } from '#modules/wishlists/schemas/wishlist.schema.js';
 
@@ -106,43 +109,21 @@ const limitArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 })),
 );
 
-type PricedRow = {
-  createdAt: Date;
-  id: string;
-  price: WishlistItemPrice;
-};
-
-// priority у всех строк одна: порядок задаёт только пресет цены.
-const insertPricedItem = (
-  wishlistId: WishlistId,
-  { createdAt, id, price }: PricedRow,
-) =>
-  SqlClient.pipe(
-    Effect.flatMap(
-      (sql) => sql`
-        INSERT INTO "public"."wishlist_items"
-          ("id", "wishlist_id", "title", "priority", "price_amount", "price_currency", "created_at")
-        VALUES (${id}, ${wishlistId}, 'Lamp', 2, ${price?.amount ?? null}, ${price?.currency ?? null}, ${createdAt.toISOString()})
-      `,
-    ),
-    Effect.orDie,
-  );
-
 // Порядок из спеки «Сортировка priceAsc» и «Сортировка priceDesc», записанный без SQL и без номеров групп из
 // пресетов: группы RUB, EUR, USD, без цены в обоих направлениях, внутри группы `(сумма, createdAt, id)` в направлении
 // пресета. Сумма сравнивается как число: `"10.00"` больше `"2.50"`, хотя строкой меньше.
 const currencyOrder = ['RUB', 'EUR', 'USD'] as const;
 
-const groupOrder = Order.mapInput(Order.Number, ({ price }: PricedRow) =>
+const groupOrder = Order.mapInput(Order.Number, ({ price }: PricedItem) =>
   price === null ? currencyOrder.length : currencyOrder.indexOf(price.currency),
 );
 
 const withinGroupOrder = Order.combineAll([
-  Order.mapInput(Order.Number, ({ price }: PricedRow) =>
+  Order.mapInput(Order.Number, ({ price }: PricedItem) =>
     price === null ? 0 : Number(price.amount),
   ),
-  Order.mapInput(Order.Date, (row: PricedRow) => row.createdAt),
-  Order.mapInput(Order.String, (row: PricedRow) => row.id),
+  Order.mapInput(Order.Date, (row: PricedItem) => row.createdAt),
+  Order.mapInput(Order.String, (row: PricedItem) => row.id),
 ]);
 
 const priceOrder = {
@@ -168,7 +149,7 @@ const priceValuesArb = Arbitrary.schema(
 
 const pricedRowsArb = Arbitrary.array(priceValuesArb, { maxLength: 30 }).pipe(
   Arbitrary.map((values) =>
-    values.map(({ createdAt, price }, index): PricedRow => ({
+    values.map(({ createdAt, price }, index): PricedItem => ({
       createdAt: new Date(createdAt),
       id: idOf(index),
       price,

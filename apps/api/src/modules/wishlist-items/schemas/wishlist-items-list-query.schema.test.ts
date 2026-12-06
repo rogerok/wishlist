@@ -49,7 +49,7 @@ const priceCursorOf = (sort: 'priceAsc' | 'priceDesc', price: unknown) =>
     }),
   ).toString('base64url');
 
-// Сценарий «Подделанная цена в курсоре»: каждое значение `price` недопустимо как Item Price.
+// Курсор цены принимает `price: null` и допустимый Item Price и отклоняет остальное.
 describe('WishlistItemCursorCodec, курсор цены', () => {
   const validPrices: ReadonlyArray<WishlistItemPrice> = [
     null,
@@ -66,6 +66,7 @@ describe('WishlistItemCursorCodec, курсор цены', () => {
     });
   });
 
+  // Сценарий «Подделанная цена в курсоре»: каждое значение `price` недопустимо как Item Price.
   it.each([
     { amount: 'abc', currency: 'RUB' },
     { amount: '0', currency: 'RUB' },

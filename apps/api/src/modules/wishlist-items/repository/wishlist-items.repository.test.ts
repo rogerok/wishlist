@@ -17,6 +17,10 @@ import {
   WishlistItemRepositoryLive,
 } from '#modules/wishlist-items/repository/wishlist-items.repository.js';
 import { WishlistItemIdSchema } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
+import {
+  insertPricedItem,
+  type PricedItem,
+} from '#modules/wishlist-items/testing/insert-priced-item.js';
 import { listAllPages } from '#modules/wishlist-items/testing/list-all-pages.js';
 import { WishlistIdSchema } from '#modules/wishlists/schemas/wishlist.schema.js';
 
@@ -636,28 +640,6 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
     });
   },
 );
-
-type PricedItem = {
-  createdAt: Date;
-  id: string;
-  price: WishlistItemPrice;
-};
-
-// Цена и createdAt задаются тестом; priority у всех одна, чтобы на порядок влиял только пресет цены.
-const insertPricedItem = (
-  wishlistId: WishlistId,
-  { createdAt, id, price }: PricedItem,
-) =>
-  SqlClient.pipe(
-    Effect.flatMap(
-      (sql) => sql`
-        INSERT INTO "public"."wishlist_items"
-          ("id", "wishlist_id", "title", "priority", "price_amount", "price_currency", "created_at")
-        VALUES (${id}, ${wishlistId}, 'Lamp', 2, ${price?.amount ?? null}, ${price?.currency ?? null}, ${createdAt})
-      `,
-    ),
-    Effect.orDie,
-  );
 
 const at = (iso: string) => new Date(iso);
 const rub = (amount: string): WishlistItemPrice => ({
