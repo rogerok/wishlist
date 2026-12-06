@@ -43,8 +43,8 @@
 - Схема PostgreSQL, production-зависимости и `SessionAuthentication` не меняются.
 - Handler читает cookie через `HttpApiBuilder.securityDecode`; optional middleware не вводится до второго потребителя,
   например Reservation по ADR-0002.
-- Решения о Session и технических отказах остаются в [ADR-0001](../../../docs/adr/0001-postgresql-backed-sessions.md)
-  и [ADR-0005](../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md).
+- Решения о Session и технических отказах остаются в [ADR-0001](../../../../docs/adr/0001-postgresql-backed-sessions.md)
+  и [ADR-0005](../../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md).
 
 ### Не проверено
 

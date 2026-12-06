@@ -2,7 +2,7 @@
 
 ## Why
 
-Шаги 5.1–5.4 и 5.6 [roadmap](../../../learning/roadmap.md#5-wishlist-items): у Wishlist пока нет содержимого. Владелец
+Шаги 5.1–5.4 и 5.6 [roadmap](../../../../learning/roadmap.md#5-wishlist-items): у Wishlist пока нет содержимого. Владелец
 должен добавлять, менять и удалять Wishlist Item, а User с доступом к Wishlist должен читать его Items по той же
 политике, что и сам Wishlist. Решения по контракту владелец принял 2026-11-14 на grilling-сессии. Сортировка по цене
 (шаг 5.5) выделена в следующий change `add-wishlist-item-price-sort`.
@@ -14,7 +14,7 @@
   - `GET /api/wishlists/:wishlistId/items`: постраничный список по контракту `api-pagination`;
   - `GET /api/wishlists/:wishlistId/items/:itemId`: один Item;
   - `PUT /api/wishlists/:wishlistId/items/:itemId`: полное тело по
-    [ADR-0007](../../../docs/adr/0007-request-body-contains-every-field.md), ответ 200;
+    [ADR-0007](../../../../docs/adr/0007-request-body-contains-every-field.md), ответ 200;
   - `DELETE /api/wishlists/:wishlistId/items/:itemId`: hard delete, ответ 204, повторный DELETE даёт 404.
 - Поля тела: `title` (1–255 после trim), `sourceUrl` (`https`, до 2048 символов, без логина и пароля, либо `null`),
   `price` (`{ "amount": "19.99", "currency": "RUB" }` либо `null`), `priority` (`low | medium | high`, обязательна),
@@ -62,7 +62,7 @@
 
 ### Расхождения и допущения на ревью
 
-- [implementation-plan.md](../../../docs/product/implementation-plan.md#wishlist-item) пишет «priority defaulting to
+- [implementation-plan.md](../../../../docs/product/implementation-plan.md#wishlist-item) пишет «priority defaulting to
   `medium`». По ADR-0007 и решению владельца сервер значения по умолчанию не подставляет.
 - План пишет «then stable creation order» без направления. Change берёт `createdAt` по убыванию, как у списка Wishlist:
   внутри одного `priority` новый Item стоит выше. Это допущение агента, на grilling его не спрашивали.

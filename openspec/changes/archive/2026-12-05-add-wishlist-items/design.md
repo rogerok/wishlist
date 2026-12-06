@@ -11,7 +11,7 @@
   (`modules/wishlists/service/wishlists.service.ts`).
 - Keyset-пагинация: `prepareKeyset` и `keyPart` (`infra/pagination/keyset.ts`), курсор и страница (`cursor.ts`,
   `page.ts`), пресеты Wishlist в `modules/wishlists/wishlists.sorts.ts`, контракт в
-  [ADR-0008](../../../docs/adr/0008-keyset-pagination-with-opaque-cursor.md).
+  [ADR-0008](../../../../docs/adr/0008-keyset-pagination-with-opaque-cursor.md).
 - Текстовые поля: `makeTrimmedTextSchemas` и `makeOptionalTextSchemas` (`infra/schemas/strings.schema.ts`).
 - Problem-тела: `makeNotFoundBody` и `makeForbiddenBody` (`infra/errors/problem-bodies.ts`), тела Wishlist в
   `modules/wishlists/api/wishlists.api.errors.ts`.

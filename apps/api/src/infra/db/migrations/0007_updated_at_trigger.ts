@@ -1,8 +1,9 @@
 import { Effect } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
 
-// Таблицы с колонкой updated_at. Новая таблица с updated_at добавляет сюда
-// триггер своей миграцией; тест updated-at.migration.test.ts упадёт, если забыть.
+// Таблицы с колонкой updated_at на момент этой миграции. Список не
+// расширяется: новая таблица с updated_at создаёт триггер set_updated_at в
+// своей миграции, а тест updated-at.migration.test.ts упадёт, если забыть.
 const tables = [
   'users',
   'password_credentials',

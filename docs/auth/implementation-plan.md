@@ -947,5 +947,3 @@ Additional local examples:
 - `apps/api/src/errors/request-validation.test.ts` — current HttpApi handler/test composition;
 - `packages/sql-kysely/tests/pg.test.ts` — PostgreSQL Testcontainers and transaction rollback;
 - `apps/api/src/modules/users/` — current Schema/handler/service/repository/Layer and tagged-error conventions;
-- `docs/BEEP_EFFECT_CRUD_PROVIDER_INSTANCE.md` — external Effect architecture study; useful for Layer/error-boundary
-  thinking, not an auth specification.
