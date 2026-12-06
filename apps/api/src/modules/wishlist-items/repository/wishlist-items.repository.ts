@@ -20,6 +20,7 @@ import {
 import { prepareKeyset } from '#infra/pagination/keyset.js';
 import { WishlistItemsOperations } from '#modules/wishlist-items/schemas/wishlist-item-operations.schema.js';
 import {
+  priceToColumns,
   WishlistItemFromRowSchema,
   WishlistItemPriorityFromSmallintSchema,
 } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
@@ -50,10 +51,9 @@ export const toItemColumns = ({
 }: WishlistItemBody) => ({
   title,
   sourceUrl,
-  priceAmount: price?.amount ?? null,
-  priceCurrency: price?.currency ?? null,
   priority: Schema.encodeSync(WishlistItemPriorityFromSmallintSchema)(priority),
   comment,
+  ...priceToColumns(price),
 });
 
 interface WishlistItemsRepositoryShape {

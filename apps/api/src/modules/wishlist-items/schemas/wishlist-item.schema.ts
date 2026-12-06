@@ -137,6 +137,10 @@ export const WishlistItemPriceSchema = Schema.NullOr(
 export type WishlistItemPrice = Schema.Schema.Type<
   typeof WishlistItemPriceSchema
 >;
+export const priceToColumns = (price: WishlistItemPrice) => ({
+  priceAmount: price?.amount ?? null,
+  priceCurrency: price?.currency ?? null,
+});
 
 export const wishlistItemFields = {
   id: WishlistItemIdSchema,
@@ -204,8 +208,7 @@ export const WishlistItemFromRowSchema = WishlistItemRowSchema.pipe(
       encode: ({ price, ...rest }) =>
         Effect.succeed({
           ...rest,
-          priceAmount: price?.amount ?? null,
-          priceCurrency: price?.currency ?? null,
+          ...priceToColumns(price),
         }),
     }),
   ),
