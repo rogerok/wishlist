@@ -1,14 +1,21 @@
 # Состояние обучения
 
-Обновлено: 2026-12-05
+Обновлено: 2026-12-06
 
 ## Сейчас
 
-Шаг: раздел 5, change `add-wishlist-items` закрыт и в архиве `2026-12-05-add-wishlist-items`.
-Следующее действие: `sych review` и PR ветки `feat/wishlist-items` в `main` → PR открыт. После него change
-`add-wishlist-item-price-sort` (roadmap 5.5).
+Шаг: roadmap 5.5, ветка `feat/wishlist-item-price-sort` от `main`. Items (5.1–5.4) в `main`: PR #16, squash
+`e47f8ec`.
+Следующее действие: владелец пишет change `add-wishlist-item-price-sort` в OpenSpec (сессия автора, затем сессия
+ревьюера) → change принят. Вход: `docs/product/implementation-plan.md` строки 74 и 243–254, правило для разных валют
+выбрать в change.
 
 ## Проверено
+
+- 2026-12-06, перед мержем PR #16: `test` 908 passed, `check-types`, `lint`, `build`, `openspec validate --all
+--strict`. Sych (`cheap_go`, на `b882222`): NEEDS_EVIDENCE, PARTIAL, 17 LOW. Найденный баг `sourceUrl` с
+  `HTTPS://` и `https:` без слэшей (500 вместо 400) владелец исправил сам. Повторный прогон Sych на финальной версии
+  отменён ради времени.
 
 - 7.1 smoke, 2026-12-05: сервер на 3000 и БД 5435, 16 проверок сценария прошли, Items удалённого Wishlist исчезли,
   smoke-пользователи удалены.
