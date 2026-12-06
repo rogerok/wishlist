@@ -3,7 +3,10 @@ import { Effect, Layer, Option } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
 
 import type { WishlistItemBody } from '#modules/wishlist-items/schemas/wishlist-item-body.schema.js';
-import type { WishlistItemId } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
+import type {
+  WishlistItemId,
+  WishlistItemPrice,
+} from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
 import type { WishlistId } from '#modules/wishlists/schemas/wishlist.schema.js';
 
 import { DBLive } from '#infra/db/db.service.js';
@@ -14,6 +17,7 @@ import {
   WishlistItemRepositoryLive,
 } from '#modules/wishlist-items/repository/wishlist-items.repository.js';
 import { WishlistItemIdSchema } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
+import { listAllPages } from '#modules/wishlist-items/testing/list-all-pages.js';
 import { WishlistIdSchema } from '#modules/wishlists/schemas/wishlist.schema.js';
 
 const repositoryLayer = WishlistItemRepositoryLive.pipe(
@@ -521,6 +525,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
           });
 
           const page = yield* repository.listReadable(ownerId, wishlistId, {
+            sort: 'priority',
             limit: 20,
           });
 
@@ -557,6 +562,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
             });
 
             const page = yield* repository.listReadable(ownerId, wishlistId, {
+              sort: 'priority',
               limit: 20,
             });
 
@@ -579,6 +585,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
           yield* insertItem(wishlistU);
 
           const page = yield* repository.listReadable(ownerA, wishlistW, {
+            sort: 'priority',
             limit: 20,
           });
 
@@ -599,6 +606,7 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
           const itemId = yield* insertItem(wishlistId);
 
           const page = yield* repository.listReadable(strangerId, wishlistId, {
+            sort: 'priority',
             limit: 20,
           });
 
@@ -618,10 +626,243 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
           yield* insertItem(wishlistId);
 
           const page = yield* repository.listReadable(strangerId, wishlistId, {
+            sort: 'priority',
             limit: 20,
           });
 
           expect(page).toStrictEqual({ items: [], nextCursor: null });
+        }).pipe(Effect.scoped),
+      );
+    });
+  },
+);
+
+type PricedItem = {
+  createdAt: Date;
+  id: string;
+  price: WishlistItemPrice;
+};
+
+// Цена и createdAt задаются тестом; priority у всех одна, чтобы на порядок влиял только пресет цены.
+const insertPricedItem = (
+  wishlistId: WishlistId,
+  { createdAt, id, price }: PricedItem,
+) =>
+  SqlClient.pipe(
+    Effect.flatMap(
+      (sql) => sql`
+        INSERT INTO "public"."wishlist_items"
+          ("id", "wishlist_id", "title", "priority", "price_amount", "price_currency", "created_at")
+        VALUES (${id}, ${wishlistId}, 'Lamp', 2, ${price?.amount ?? null}, ${price?.currency ?? null}, ${createdAt})
+      `,
+    ),
+    Effect.orDie,
+  );
+
+const at = (iso: string) => new Date(iso);
+const rub = (amount: string): WishlistItemPrice => ({
+  amount,
+  currency: 'RUB',
+});
+const eur = (amount: string): WishlistItemPrice => ({
+  amount,
+  currency: 'EUR',
+});
+const usd = (amount: string): WishlistItemPrice => ({
+  amount,
+  currency: 'USD',
+});
+
+const priceSorts = ['priceAsc', 'priceDesc'] as const;
+
+// Набор сценариев «Все группы»: id идут против ожидаемого порядка, createdAt у всех один, поэтому ключ без группы
+// валюты и суммы даёт неверный ответ. "1000.00" раньше "500.00" при сравнении строк: сумма обязана быть numeric.
+const allGroups = {
+  r1: { id: idOf(4), price: rub('1000.00'), createdAt: past },
+  r2: { id: idOf(5), price: rub('500.00'), createdAt: past },
+  e: { id: idOf(3), price: eur('20.00'), createdAt: past },
+  u: { id: idOf(2), price: usd('30.00'), createdAt: past },
+  n: { id: idOf(1), price: null, createdAt: past },
+};
+
+// Набор сценариев «Равная цена»: I2 и I3 созданы в одну миллисекунду, у I3 id больше.
+const equalPrice = {
+  i1: {
+    id: idOf(3),
+    price: rub('1500.00'),
+    createdAt: at('2026-10-01T10:00:00.000Z'),
+  },
+  i2: {
+    id: idOf(1),
+    price: rub('1500.00'),
+    createdAt: at('2026-10-02T10:00:00.000Z'),
+  },
+  i3: {
+    id: idOf(2),
+    price: rub('1500.00'),
+    createdAt: at('2026-10-02T10:00:00.000Z'),
+  },
+};
+
+// Набор сценариев «Несколько Items без цены»: P создан между N1 и N2, поэтому ключ без группы ставит его посередине.
+const severalWithoutPrice = {
+  p: {
+    id: idOf(3),
+    price: usd('10.00'),
+    createdAt: at('2026-10-01T12:00:00.000Z'),
+  },
+  n1: { id: idOf(1), price: null, createdAt: at('2026-10-01T10:00:00.000Z') },
+  n2: { id: idOf(2), price: null, createdAt: at('2026-10-02T10:00:00.000Z') },
+};
+
+// Набор сценариев «Обход по одному Item»: R и E созданы позже N1 и N2, поэтому ключ без группы ставит их в конец.
+const traversal = {
+  r: {
+    id: idOf(1),
+    price: rub('100.00'),
+    createdAt: at('2026-10-03T10:00:00.000Z'),
+  },
+  e: {
+    id: idOf(2),
+    price: eur('100.00'),
+    createdAt: at('2026-10-04T10:00:00.000Z'),
+  },
+  n1: { id: idOf(3), price: null, createdAt: at('2026-10-01T10:00:00.000Z') },
+  n2: { id: idOf(4), price: null, createdAt: at('2026-10-02T10:00:00.000Z') },
+};
+
+const expected = {
+  allGroups: {
+    priceAsc: ['r2', 'r1', 'e', 'u', 'n'],
+    priceDesc: ['r1', 'r2', 'e', 'u', 'n'],
+  },
+  equalPrice: {
+    priceAsc: ['i1', 'i2', 'i3'],
+    priceDesc: ['i3', 'i2', 'i1'],
+  },
+  severalWithoutPrice: {
+    priceAsc: ['p', 'n1', 'n2'],
+    priceDesc: ['p', 'n2', 'n1'],
+  },
+  traversal: {
+    priceAsc: ['r', 'e', 'n1', 'n2'],
+    priceDesc: ['r', 'e', 'n2', 'n1'],
+  },
+} as const;
+
+const seed = <Name extends string>(
+  email: string,
+  items: Record<Name, PricedItem>,
+) =>
+  Effect.gen(function* () {
+    const ownerId = yield* acquireUser(email);
+    const wishlistId = yield* insertWishlist(ownerId, 'private');
+    yield* Effect.forEach(Object.values<PricedItem>(items), (item) =>
+      insertPricedItem(wishlistId, item),
+    );
+
+    return { ownerId, wishlistId };
+  });
+
+const idsOf = <Name extends string>(
+  items: Record<Name, PricedItem>,
+  names: ReadonlyArray<Name>,
+) => names.map((name) => items[name].id);
+
+layer(repositoryLayer, { timeout: '60 seconds' })(
+  'WishlistItemRepository listReadable by price',
+  (it) => {
+    describe.each(priceSorts)('%s', (sort) => {
+      // Спека «Все группы по возрастанию» и «Все группы по убыванию».
+      it.effect(
+        'orders currency groups RUB, EUR, USD, then Items without price',
+        () =>
+          Effect.gen(function* () {
+            const repository = yield* WishlistItemRepository;
+            const viewer = yield* seed(
+              `price-groups-${sort}@example.test`,
+              allGroups,
+            );
+
+            const page = yield* repository.listReadable(
+              viewer.ownerId,
+              viewer.wishlistId,
+              {
+                sort,
+                limit: 20,
+              },
+            );
+
+            expect(page.items.map(({ id }) => id)).toEqual(
+              idsOf(allGroups, expected.allGroups[sort]),
+            );
+            expect(page.nextCursor).toBeNull();
+          }).pipe(Effect.scoped),
+      );
+
+      // Спека «Равная цена по возрастанию» и «Равная цена по убыванию».
+      it.effect('orders Items with equal price by createdAt, then by id', () =>
+        Effect.gen(function* () {
+          const repository = yield* WishlistItemRepository;
+          const viewer = yield* seed(
+            `price-equal-${sort}@example.test`,
+            equalPrice,
+          );
+
+          const page = yield* repository.listReadable(
+            viewer.ownerId,
+            viewer.wishlistId,
+            {
+              sort,
+              limit: 20,
+            },
+          );
+
+          expect(page.items.map(({ id }) => id)).toEqual(
+            idsOf(equalPrice, expected.equalPrice[sort]),
+          );
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека «Несколько Items без цены по возрастанию» и «… по убыванию».
+      it.effect('puts Items without price last, ordered by createdAt', () =>
+        Effect.gen(function* () {
+          const repository = yield* WishlistItemRepository;
+          const viewer = yield* seed(
+            `price-missing-${sort}@example.test`,
+            severalWithoutPrice,
+          );
+
+          const page = yield* repository.listReadable(
+            viewer.ownerId,
+            viewer.wishlistId,
+            {
+              sort,
+              limit: 20,
+            },
+          );
+
+          expect(page.items.map(({ id }) => id)).toEqual(
+            idsOf(severalWithoutPrice, expected.severalWithoutPrice[sort]),
+          );
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека «Обход priceAsc по одному Item» и «Обход priceDesc по одному Item»: границы страниц проходят между
+      // валютами и между Items с ценой и без неё.
+      it.effect('continues across group boundaries page by page', () =>
+        Effect.gen(function* () {
+          const viewer = yield* seed(
+            `price-traversal-${sort}@example.test`,
+            traversal,
+          );
+
+          const pages = yield* listAllPages(viewer, sort, 1);
+
+          expect(pages.map((page) => page.length)).toEqual([1, 1, 1, 1]);
+          expect(pages.flat().map(({ id }) => id)).toEqual(
+            idsOf(traversal, expected.traversal[sort]),
+          );
         }).pipe(Effect.scoped),
       );
     });

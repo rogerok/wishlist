@@ -1,16 +1,21 @@
-import type { Selectable } from 'kysely';
+import { Schema } from 'effect';
+import { type Selectable, sql } from 'kysely';
 
 import type {
   DB as Database,
   WishlistItems,
 } from '#infra/db/generated/database.js';
 import type { KeysetSort } from '#infra/pagination/keyset.js';
+import type { WishlistItemQuerySchema } from '#modules/wishlist-items/schemas/wishlist-items-list-query.schema.js';
 
 import { keyPart, NO_PARAMS } from '#infra/pagination/keyset.js';
+import {
+  WishlistItemCurrencySchema,
+  type WishlistItemPrice,
+} from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
 
 type WishlistItemRow = Selectable<WishlistItems>;
 
-// Список Items читает `wishlist_items` через JOIN с `wishlists`, поэтому в запросе две таблицы.
 export type WishlistItemSort<Cursor> = KeysetSort<
   Database,
   'wishlistItems' | 'wishlists',
@@ -18,7 +23,6 @@ export type WishlistItemSort<Cursor> = KeysetSort<
   Cursor
 >;
 
-// `priority` здесь число из колонки: 3 у high, 1 у low.
 export type PriorityCursor = {
   createdAt: Date;
   id: string;
@@ -26,7 +30,6 @@ export type PriorityCursor = {
   sort: 'priority';
 };
 
-// Пресет `priority` (design, решение 6): ключ `(priority DESC, created_at DESC, id DESC)`.
 const prioritySort: WishlistItemSort<PriorityCursor> = {
   direction: 'desc',
   key: [
@@ -55,6 +58,99 @@ const prioritySort: WishlistItemSort<PriorityCursor> = {
   params: NO_PARAMS,
 };
 
+export type PriceCursor<Sort extends 'priceAsc' | 'priceDesc'> = {
+  createdAt: Date;
+  id: string;
+  price: WishlistItemPrice;
+  sort: Sort;
+};
+
+export type WishlistItemCursor =
+  PriceCursor<'priceAsc'> | PriceCursor<'priceDesc'> | PriorityCursor;
+
+export type WishlistItemPageSort = typeof WishlistItemQuerySchema.Type;
+
+const isCurrency = Schema.is(WishlistItemCurrencySchema);
+
+const priceOf = (row: WishlistItemRow): WishlistItemPrice =>
+  row.priceAmount !== null && isCurrency(row.priceCurrency)
+    ? { amount: row.priceAmount, currency: row.priceCurrency }
+    : null;
+
+const priceAscSort: WishlistItemSort<PriceCursor<'priceAsc'>> = {
+  direction: 'asc',
+  key: [
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.priceCurrency'),
+      sqlType: 'text',
+      value: (cursor) => cursor.price?.currency ?? null,
+      rule: (currency) =>
+        sql<number>`CASE WHEN ${currency} = 'RUB' THEN 0 WHEN ${currency} = 'EUR' THEN 1 WHEN ${currency} = 'USD' THEN 2 ELSE 3 END`,
+    }),
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.priceAmount'),
+      sqlType: 'numeric',
+      value: (cursor) => cursor.price?.amount ?? null,
+      rule: (amount) => sql<string>`COALESCE(${amount}, 0)`,
+    }),
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.createdAt'),
+      sqlType: 'timestamptz',
+      value: (cursor) => cursor.createdAt,
+    }),
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.id'),
+      sqlType: 'uuid',
+      value: (cursor) => cursor.id,
+    }),
+  ],
+  cursorOf: (row) => ({
+    createdAt: row.createdAt,
+    id: row.id,
+    price: priceOf(row),
+    sort: 'priceAsc',
+  }),
+  params: NO_PARAMS,
+};
+
+const priceDescSort: WishlistItemSort<PriceCursor<'priceDesc'>> = {
+  direction: 'desc',
+  key: [
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.priceCurrency'),
+      sqlType: 'text',
+      value: (cursor) => cursor.price?.currency ?? null,
+      rule: (currency) =>
+        sql<number>`CASE WHEN ${currency} = 'RUB' THEN 3 WHEN ${currency} = 'EUR' THEN 2 WHEN ${currency} = 'USD' THEN 1 ELSE 0 END`,
+    }),
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.priceAmount'),
+      sqlType: 'numeric',
+      value: (cursor) => cursor.price?.amount ?? null,
+      rule: (amount) => sql<string>`COALESCE(${amount}, 0)`,
+    }),
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.createdAt'),
+      sqlType: 'timestamptz',
+      value: (cursor) => cursor.createdAt,
+    }),
+    keyPart({
+      column: (eb) => eb.ref('wishlistItems.id'),
+      sqlType: 'uuid',
+      value: (cursor) => cursor.id,
+    }),
+  ],
+  cursorOf: (row) => ({
+    createdAt: row.createdAt,
+    id: row.id,
+    price: priceOf(row),
+    sort: 'priceDesc',
+  }),
+  params: NO_PARAMS,
+};
+
 export const wishlistItemsSort = {
   priority: prioritySort,
+  priceAsc: priceAscSort,
+  priceDesc: priceDescSort,
 };

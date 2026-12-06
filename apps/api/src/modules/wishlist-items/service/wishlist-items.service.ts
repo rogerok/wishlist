@@ -1,14 +1,16 @@
 import { Context, Effect, Layer, Option } from 'effect';
 
 import type { OperationFailed } from '#infra/errors/operation-failed.js';
-import type { PageCursor } from '#infra/pagination/keyset.js';
 import type { UserId } from '#modules/users/schemas/user.schema.js';
 import type { WishlistItemBody } from '#modules/wishlist-items/schemas/wishlist-item-body.schema.js';
 import type {
   WishlistItem,
   WishlistItemId,
 } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
-import type { PriorityCursor } from '#modules/wishlist-items/wishlist-items.sorts.js';
+import type {
+  WishlistItemCursor,
+  WishlistItemPageSort,
+} from '#modules/wishlist-items/wishlist-items.sorts.js';
 import type { WishlistId } from '#modules/wishlists/schemas/wishlist.schema.js';
 import type { WithCursor } from '#modules/wishlists/wishlists.sorts.js';
 
@@ -55,9 +57,9 @@ export interface WishlistItemsServiceShape {
   readonly listReadable: (
     viewerId: UserId,
     wishlistId: WishlistId,
-    page: PageCursor<PriorityCursor>,
+    page: WishlistItemPageSort,
   ) => Effect.Effect<
-    WithCursor<WishlistItem, PriorityCursor | null>,
+    WithCursor<WishlistItem, WishlistItemCursor | null>,
     OperationFailed | WishlistNotFoundError
   >;
 }

@@ -183,6 +183,25 @@ const insertSortedItem = (
     return row?.id ?? (yield* Effect.die('INSERT did not return the id'));
   }).pipe(Effect.orDie);
 
+const PRICED_CREATED_AT = '2026-10-01T10:00:00.000Z';
+
+// Цену и createdAt задаёт тест; priority у всех одна, чтобы порядок задавал только пресет цены.
+const insertPricedItem = (
+  wishlistId: string,
+  price: { amount: string; currency: 'EUR' | 'RUB' | 'USD' } | null,
+) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient;
+    const [row] = yield* sql<{ id: string }>`
+      INSERT INTO "public"."wishlist_items"
+        ("wishlist_id", "title", "priority", "price_amount", "price_currency", "created_at")
+      VALUES (${wishlistId}, 'Lamp', 2, ${price?.amount ?? null}, ${price?.currency ?? null}, ${PRICED_CREATED_AT})
+      RETURNING "id"
+    `;
+
+    return row?.id ?? (yield* Effect.die('INSERT did not return the id'));
+  }).pipe(Effect.orDie);
+
 const ListIdsSchema = Schema.Struct({
   items: Schema.Array(Schema.Struct({ id: Schema.String })),
   nextCursor: Schema.NullOr(Schema.String),
@@ -820,13 +839,128 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
           const response = yield* getPath(
             app,
             owner.cookie,
-            `${itemsPath(wishlistId)}?sort=priceAsc`,
+            `${itemsPath(wishlistId)}?sort=title`,
           );
 
           expectProblem(response, 400);
           expect(yield* readJson(response)).toMatchObject({
             code: 'REQUEST_VALIDATION_FAILED',
             instance: itemsPath(wishlistId),
+          });
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека «Все группы по возрастанию» и «Все группы по убыванию»: порядок по одной сумме дал бы E, U, R2, R1.
+      it.effect.each([
+        { sort: 'priceAsc', order: ['r2', 'r1', 'e', 'u', 'n'] },
+        { sort: 'priceDesc', order: ['r1', 'r2', 'e', 'u', 'n'] },
+      ] as const)('Все группы: $sort', ({ order, sort }) =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp();
+          const owner = yield* acquireUser('a@example.test');
+          const wishlistId = yield* insertWishlist(owner.id, 'private');
+          const ids = {
+            r1: yield* insertPricedItem(wishlistId, {
+              amount: '1000.00',
+              currency: 'RUB',
+            }),
+            r2: yield* insertPricedItem(wishlistId, {
+              amount: '500.00',
+              currency: 'RUB',
+            }),
+            e: yield* insertPricedItem(wishlistId, {
+              amount: '20.00',
+              currency: 'EUR',
+            }),
+            u: yield* insertPricedItem(wishlistId, {
+              amount: '30.00',
+              currency: 'USD',
+            }),
+            n: yield* insertPricedItem(wishlistId, null),
+          };
+
+          const response = yield* getPath(
+            app,
+            owner.cookie,
+            `${itemsPath(wishlistId)}?sort=${sort}`,
+          );
+
+          expect(response.status).toBe(200);
+          expect(yield* listIds(response)).toEqual({
+            ids: order.map((name) => ids[name]),
+            nextCursor: null,
+          });
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека «Подделанная цена в курсоре»: сумма "abc" без проверки Schema дошла бы до cast($n as numeric) и дала 500.
+      it.effect.each([
+        { amount: 'abc', currency: 'RUB' },
+        { amount: '0', currency: 'RUB' },
+        { amount: '1000000.01', currency: 'RUB' },
+        { amount: '1.999', currency: 'RUB' },
+        { amount: '10.00', currency: 'GBP' },
+        { amount: '10.00' },
+      ])('Подделанная цена в курсоре: %o', (price) =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp();
+          const owner = yield* acquireUser('a@example.test');
+          const wishlistId = yield* insertWishlist(owner.id, 'private');
+          const cursor = Buffer.from(
+            JSON.stringify({
+              sort: 'priceAsc',
+              price,
+              createdAt: PRICED_CREATED_AT,
+              id: '3f8c2a4e-1b7d-4c9a-8e2f-5a6b7c8d9e0f',
+            }),
+          ).toString('base64url');
+
+          const response = yield* getPath(
+            app,
+            owner.cookie,
+            `${itemsPath(wishlistId)}?sort=priceAsc&cursor=${cursor}`,
+          );
+
+          expectProblem(response, 400);
+          expect(yield* readJson(response)).toMatchObject({
+            code: 'REQUEST_VALIDATION_FAILED',
+            instance: itemsPath(wishlistId),
+            errors: expect.arrayContaining([
+              expect.objectContaining({ location: 'query' }),
+            ]),
+          });
+        }).pipe(Effect.scoped),
+      );
+
+      // Спека «Курсор priority с сортировкой по цене».
+      it.effect('Курсор priority с сортировкой по цене', () =>
+        Effect.gen(function* () {
+          const app = yield* acquireApp();
+          const owner = yield* acquireUser('a@example.test');
+          const wishlistId = yield* insertWishlist(owner.id, 'private');
+          yield* insertPricedItem(wishlistId, null);
+          yield* insertPricedItem(wishlistId, null);
+          const first = yield* listIds(
+            yield* getPath(
+              app,
+              owner.cookie,
+              `${itemsPath(wishlistId)}?limit=1`,
+            ),
+          );
+          expect(first.nextCursor).toEqual(expect.any(String));
+
+          const response = yield* getPath(
+            app,
+            owner.cookie,
+            `${itemsPath(wishlistId)}?sort=priceAsc&cursor=${first.nextCursor}`,
+          );
+
+          expectProblem(response, 400);
+          expect(yield* readJson(response)).toMatchObject({
+            code: 'REQUEST_VALIDATION_FAILED',
+            errors: expect.arrayContaining([
+              expect.objectContaining({ location: 'query', path: ['cursor'] }),
+            ]),
           });
         }).pipe(Effect.scoped),
       );
