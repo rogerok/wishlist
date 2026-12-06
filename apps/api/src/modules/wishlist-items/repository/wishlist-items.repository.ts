@@ -78,8 +78,6 @@ interface WishlistItemsRepositoryShape {
     wishlistId: WishlistId,
     itemId: WishlistItemId,
   ) => Effect.Effect<Option.Option<WishlistItem>, OperationFailed>;
-  // Страница Items одного Wishlist. Скрытый Wishlist даёт пустую страницу: отличить его от Wishlist без Items должен
-  // service первым запросом (design, решение 3).
   readonly listReadable: (
     viewerId: UserId,
     wishlistId: WishlistId,
