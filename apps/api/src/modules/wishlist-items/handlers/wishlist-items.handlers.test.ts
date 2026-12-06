@@ -256,14 +256,6 @@ const postItem = (
 const getPath = (app: TestApp, cookie: string, path: string) =>
   send(app, new Request(`http://localhost${path}`, { headers: { cookie } }));
 
-const titleOnlyBody = {
-  title: '  Book  ',
-  sourceUrl: null,
-  price: null,
-  priority: 'medium',
-  comment: null,
-};
-
 const expectProblem = (response: Response, status: number) => {
   expect(response.status).toBe(status);
   expect(response.headers.get('content-type')).toContain(
@@ -303,6 +295,8 @@ const minimalBody = {
 };
 
 const hackedBody = { ...minimalBody, title: 'Hacked', priority: 'low' };
+// Минимальное тело с пробелами вокруг title: ответ показывает trim.
+const titleOnlyBody = { ...minimalBody, title: '  Book  ' };
 
 const missingId = '00000000-0000-4000-8000-000000000abc';
 
@@ -739,7 +733,8 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
 
           expect(response.status).toBe(200);
           const { ids } = yield* listIds(response);
-          expect(new Set(ids)).toEqual(new Set([first, second]));
+          expect(ids).toHaveLength(2);
+          expect(ids).toEqual(expect.arrayContaining([first, second]));
         }).pipe(Effect.scoped),
       );
 
@@ -1091,7 +1086,7 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
         }).pipe(Effect.scoped),
       );
 
-      const privateRoutes = [
+      const itemRoutes = [
         { method: 'GET', item: false },
         { method: 'POST', item: false },
         { method: 'GET', item: true },
@@ -1099,7 +1094,7 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
         { method: 'DELETE', item: true },
       ] as const;
 
-      it.effect.each(privateRoutes)(
+      it.effect.each(itemRoutes)(
         'Маршруты Items чужого Private Wishlist: $method, item $item',
         ({ method, item }) =>
           Effect.gen(function* () {
@@ -1267,8 +1262,12 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
               body,
             );
 
-            expectProblem(post, 400);
-            expectProblem(put, 400);
+            for (const response of [post, put]) {
+              expectProblem(response, 400);
+              expect(yield* readJson(response)).toMatchObject({
+                code: 'REQUEST_VALIDATION_FAILED',
+              });
+            }
             expect(yield* selectItems).toEqual(before);
           }).pipe(Effect.scoped),
       );
@@ -1303,31 +1302,38 @@ layer(servicesLayer, { timeout: '60 seconds', excludeTestServices: true })(
       );
 
       // CHECK expires_at > created_at не даёт сдвинуть один срок, поэтому в прошлое уходят оба timestamp.
-      it.effect('Маршруты Items с истекшей Session', () =>
-        Effect.gen(function* () {
-          const sql = yield* SqlClient;
-          const app = yield* acquireApp();
-          const owner = yield* acquireUser('a@example.test');
-          const wishlistId = yield* insertWishlist(owner.id, 'private');
-          const itemId = yield* insertFullItem(wishlistId);
-          const before = yield* selectItems;
-          yield* sql`
+      it.effect.each(itemRoutes)(
+        'Маршруты Items с истекшей Session: $method, item $item',
+        ({ method, item }) =>
+          Effect.gen(function* () {
+            const sql = yield* SqlClient;
+            const app = yield* acquireApp();
+            const owner = yield* acquireUser('a@example.test');
+            const wishlistId = yield* insertWishlist(owner.id, 'private');
+            const itemId = yield* insertFullItem(wishlistId);
+            const before = yield* selectItems;
+            yield* sql`
             UPDATE "public"."sessions"
             SET "created_at" = now() - interval '2 days',
               "expires_at" = now() - interval '1 day'
             WHERE "user_id" = ${owner.id}
           `;
 
-          const remove = yield* requestPath(
-            app,
-            'DELETE',
-            `${itemPath(wishlistId, itemId)}?source=test`,
-            owner.cookie,
-          );
+            const path = item
+              ? itemPath(wishlistId, itemId)
+              : itemsPath(wishlistId);
 
-          yield* expectInvalidSession(remove, itemPath(wishlistId, itemId));
-          expect(yield* selectItems).toEqual(before);
-        }).pipe(Effect.scoped),
+            const response = yield* requestPath(
+              app,
+              method,
+              `${path}?source=test`,
+              owner.cookie,
+              method === 'POST' || method === 'PUT' ? hackedBody : undefined,
+            );
+
+            yield* expectInvalidSession(response, path);
+            expect(yield* selectItems).toEqual(before);
+          }).pipe(Effect.scoped),
       );
 
       it.effect('Временный отказ создания Item', () =>

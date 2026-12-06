@@ -582,9 +582,9 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
             limit: 20,
           });
 
-          expect(new Set(page.items.map(({ id }) => id))).toEqual(
-            new Set([first, second]),
-          );
+          const ids = page.items.map(({ id }) => id);
+          expect(ids).toHaveLength(2);
+          expect(ids).toEqual(expect.arrayContaining([first, second]));
         }).pipe(Effect.scoped),
       );
 

@@ -120,6 +120,7 @@ const limitArb = Arbitrary.schema(
 
 // Все страницы одним потоком. `Stream.paginate` вызывает функцию с курсором предыдущей страницы: первый вызов
 // получает `undefined`, следующие получают `nextCursor`. Поток кончается, когда `nextCursor` равен `null`.
+// Элемент потока — целая страница, чтобы свойство видело её размер.
 const listAll = (
   viewer: { ownerId: UserId; wishlistId: WishlistId },
   limit: number,
@@ -139,7 +140,7 @@ const listAll = (
           .pipe(
             Effect.map(
               ({ items, nextCursor }) =>
-                [items, Option.fromNullishOr(nextCursor)] as const,
+                [[items], Option.fromNullishOr(nextCursor)] as const,
             ),
           ),
     );
@@ -161,10 +162,17 @@ layer(repositoryLayer, { timeout: '60 seconds' })(
               insertItem(viewer.wishlistId, row),
             );
 
-            const items = yield* listAll(viewer, limit);
+            const pages = yield* listAll(viewer, limit);
 
-            expect(items.map(({ id }) => id)).toEqual(
+            expect(pages.flat().map(({ id }) => id)).toEqual(
               Array.sort(rows, itemOrder).map(({ id }) => id),
+            );
+            // Полные страницы до последней: короткая страница в середине или
+            // лишняя пустая в конце дала бы другое число страниц.
+            expect(pages.map((page) => page.length)).toEqual(
+              Array.makeBy(Math.max(1, Math.ceil(rows.length / limit)), (i) =>
+                Math.min(limit, rows.length - i * limit),
+              ),
             );
           }).pipe(Effect.scoped),
         { arbitrary: { runs: 50, seed: 42 } },
