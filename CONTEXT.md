@@ -66,7 +66,8 @@ does not own it. _Avoid_: Position, Product, Gift
 
 **Item Price**:
 An optional exact amount together with its own currency, as the gift costs in the store. Items of one Wishlist may have
-prices in different currencies. _Avoid_: Wishlist Currency
+prices in different currencies. Prices in different currencies are never compared with each other. _Avoid_: Wishlist
+Currency
 
 **Reservation**:
 An exclusive intention by exactly one User or Guest to give one Wishlist Item. At most one Reservation is active for an
