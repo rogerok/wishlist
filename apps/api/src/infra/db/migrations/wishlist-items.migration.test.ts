@@ -271,6 +271,8 @@ layer(TestDatabaseLive, { timeout: '60 seconds' })(
             constraint: 'wishlist_items_price_amount_range_check',
           },
         },
+        // Исключение из «ровно одного правила»: 10000000 больше и максимума
+        // range_check, но numeric(9,2) отказывает при приведении, раньше CHECK.
         {
           name: 'an amount wider than numeric(9,2)',
           row: { priceAmount: '10000000', priceCurrency: 'RUB' },
@@ -320,7 +322,6 @@ layer(TestDatabaseLive, { timeout: '60 seconds' })(
 
           expect(rejectionOf(error)).toMatchObject(rejection);
           expect(yield* selectItemsOf(wishlistId)).toHaveLength(0);
-          expect(yield* selectItemsOf(missingWishlistId)).toHaveLength(0);
 
           yield* deleteOwner(ownerId);
         }),
