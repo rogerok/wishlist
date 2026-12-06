@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Разбор: список, service и HTTP Wishlist Items</title>
+  <link rel="stylesheet" href="../assets/learning.css">
+</head>
+<body>
+  <header class="hero shell">
+    <div class="eyebrow">Разбор · Items 4.3–7.1 · 5 минут</div>
+    <h1>Клиент получает ответ, который выбрал родительский Wishlist, и компилятор не даёт забыть ни один из этих ответов</h1>
+    <p class="lede">Три решения из задач 4.3–6.4 change <code>add-wishlist-items</code>: ключ списка поверх JOIN, порядок проверок при промахе записи и перевод доменных ошибок в HTTP-ошибки.</p>
+    <div class="toplinks">
+      <a class="button" href="../../apps/api/src/modules/wishlist-items/wishlist-items.sorts.ts">wishlist-items.sorts.ts</a>
+      <a class="button" href="../../apps/api/src/modules/wishlist-items/service/wishlist-items.service.ts">wishlist-items.service.ts</a>
+      <a class="button" href="../../apps/api/src/modules/wishlist-items/handlers/wishlist-items.handlers.ts">wishlist-items.handlers.ts</a>
+      <a class="button" href="../reference/system-map.html#items">Карта системы</a>
+    </div>
+  </header>
+  <div class="shell"><main>
+    <section class="card">
+      <h2>Путь промаха от SQL до клиента</h2>
+<pre class="mermaid">flowchart LR
+  Q["DELETE … EXISTS (W, owner = B): 0 строк"] --> S{"resolveItemMiss: getReadableById(B, W)"}
+  S -->|"None"| N["WishlistNotFoundError"]
+  S -->|"чужой"| F["WishlistForbiddenError"]
+  S -->|"свой"| I["WishlistItemNotFoundError"]
+  N --> T["itemMissToHttp + путь запроса"]
+  F --> T
+  I --> T
+  T --> R["404 / 403 / 404 Item, instance = путь"]
+</pre>
+    </section>
+
+    <section class="card" id="d1">
+      <h2>Решение 1. Каждая колонка ключа называет таблицу</h2>
+      <p><span class="label">Что</span><a href="../../apps/api/src/modules/wishlist-items/wishlist-items.sorts.ts"><code>wishlist-items.sorts.ts:34</code></a>, ключ <code>(priority DESC, created_at DESC, id DESC)</code>:</p>
+<pre><code>keyPart({
+  column: (eb) => eb.ref('wishlistItems.createdAt'),
+  sqlType: 'timestamptz',
+  value: (cursor) => cursor.createdAt,
+}),</code></pre>
+      <p><span class="label">Почему</span>Список соединяет <code>wishlist_items</code> с <code>wishlists</code>, а <code>created_at</code> и <code>id</code> есть в обеих таблицах. С <code>eb.ref('createdAt')</code> первая страница работает: в <code>ORDER BY</code> PostgreSQL находит имя среди колонок результата. Со второй страницы появляется <code>WHERE (created_at, id) &lt; (…)</code>, и PostgreSQL отвечает <code>column reference "created_at" is ambiguous</code>. Примеры на одну страницу прошли, упал только property-тест обхода.</p>
+      <p><span class="label">Цена</span><code>check-types</code> эту ошибку не ловит: Kysely принимает имя колонки любой таблицы запроса. Защищает только тест, который читает хотя бы две страницы.</p>
+    </section>
+
+    <section class="card" id="d2">
+      <h2>Решение 2. Владение проверяется раньше существования Item</h2>
+      <p><span class="label">Что</span><a href="../../apps/api/src/modules/wishlist-items/service/wishlist-items.service.ts"><code>wishlist-items.service.ts:76</code></a>, <code>resolveItemMiss</code>:</p>
+<pre><code>const readable = yield* wishlists.getReadableById(viewerId, wishlistId);
+if (Option.isNone(readable)) {
+  return yield* new WishlistNotFoundError({ id: wishlistId });
+}
+if (readable.value.ownerId === viewerId) {
+  return yield* new WishlistItemNotFoundError({ id: itemId });
+}
+return yield* new WishlistForbiddenError({ id: wishlistId });</code></pre>
+      <p><span class="label">Почему</span>Item своего владельца не знает. Допустим, промах разбирается через <code>getReadable</code> Item. Тогда B, меняющий Item чужого Private Wishlist, получает 403 вместо 404 и узнаёт, что Wishlist существует. Если сначала проверять существование Item, на чужом Public Wishlist B получит 404 Item для отсутствующего Item и 403 для существующего и сможет перебирать id Items. С проверкой родителя B в обоих случаях получает 403.</p>
+      <p><span class="label">Цена</span>Промах стоит второго запроса. Чтение использует другой разбор, на два исхода: чужой Public Wishlist B видит, поэтому отсутствующий Item даёт 404 Item, а не 403.</p>
+    </section>
+
+    <section class="card" id="d3">
+      <h2>Решение 3. Эндпоинт объявляет только HTTP-ошибки, handler переводит каждую свою</h2>
+      <p><span class="label">Что</span><a href="../../apps/api/src/modules/wishlist-items/handlers/wishlist-items.handlers.ts"><code>wishlist-items.handlers.ts:50</code></a>, handler <code>getReadable</code>:</p>
+<pre><code>Effect.catchTags({
+  WishlistNotFoundError: itemMissToHttp.WishlistNotFoundError,
+  WishlistItemNotFoundError: itemMissToHttp.WishlistItemNotFoundError,
+  OperationFailed: makeTechnicalErrorHandler({ … }),
+}),</code></pre>
+      <p><span class="label">Почему</span>Тело 404 на маршруте Item несёт <code>instance</code> с двумя id, а доменная ошибка знает один. Путь берёт <code>itemMissToHttp</code> из запроса. Если handler забудет ключ, доменная ошибка останется в канале ошибок, а эндпоинт её не объявляет, и <code>check-types</code> упадёт. Так и случилось: в типе <code>getReadable</code> осталась <code>WishlistForbiddenError</code>, и компилятор показал её до первого запроса.</p>
+      <p><span class="label">Цена</span>Каждый handler перечисляет свои ключи. Один общий <code>catchTags</code> на три ошибки не подходит: Effect 4.0.4 отвергает ключ, которого нет в канале, а у чтения нет 403.</p>
+    </section>
+
+    <section class="card">
+      <h2>Источники и границы проверки</h2>
+      <p>Решения записаны в <a href="../../openspec/changes/archive/2026-12-05-add-wishlist-items/design.md">design.md</a>, решения 2, 3, 6 и 8. Сравнение пар строк в PostgreSQL — <a href="https://www.postgresql.org/docs/16/functions-comparisons.html#ROW-WISE-COMPARISON">документация PostgreSQL 16, Row Constructor Comparison</a>.</p>
+      <p>Что проверено и что нет — в <a href="../STATE.md">STATE.md</a>.</p>
+    </section>
+  </main></div>
+  <footer class="shell">
+    <a href="0013-wishlist-items-sql.html">Предыдущий урок: SQL Items</a> ·
+    <a href="../reference/system-map.html">Карта системы</a> ·
+    <a href="../STATE.md">Следующий шаг</a>
+    <p>Вопросы — агенту в чате</p>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@12.1.0/dist/mermaid.min.js"></script>
+  <script src="../assets/diagrams.js"></script>
+</body>
+</html>

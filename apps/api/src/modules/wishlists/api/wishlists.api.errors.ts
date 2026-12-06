@@ -30,18 +30,25 @@ export const WishlistByIdInstanceSchema = Schema.TemplateLiteral([
 export const makeByIdInstance = (id: WishlistId) =>
   `${wishlistsCollectionPath}/${id}` as const;
 
-export const WishlistNotFoundBody = makeNotFoundBody(
-  {
-    code: 'WISHLIST_NOT_FOUND',
-    detail: 'The requested wishlist does not exist',
-    title: 'Wishlist not found',
-    type: '/errors/wishlist-not-found',
-  },
-  {
-    id: WishlistIdSchema,
-    instance: WishlistByIdInstanceSchema,
-  },
-);
+// Тексты общие для маршрутов Wishlist и маршрутов Items: тела отличаются только instance.
+export const wishlistNotFoundTexts = {
+  code: 'WISHLIST_NOT_FOUND',
+  detail: 'The requested wishlist does not exist',
+  title: 'Wishlist not found',
+  type: '/errors/wishlist-not-found',
+} as const;
+
+export const wishlistForbiddenTexts = {
+  code: 'WISHLIST_FORBIDDEN',
+  detail: 'You cannot modify this wishlist',
+  title: 'Wishlist forbidden',
+  type: '/errors/wishlist-forbidden',
+} as const;
+
+export const WishlistNotFoundBody = makeNotFoundBody(wishlistNotFoundTexts, {
+  id: WishlistIdSchema,
+  instance: WishlistByIdInstanceSchema,
+});
 
 export const WishlistNotFoundProblem = domainProblem({
   body: WishlistNotFoundBody,
@@ -52,18 +59,10 @@ export const WishlistNotFoundProblem = domainProblem({
     WishlistNotFoundBody.make({ id, instance: makeByIdInstance(id) }),
 });
 
-export const WishlistForbiddenBody = makeForbiddenBody(
-  {
-    code: 'WISHLIST_FORBIDDEN',
-    detail: 'You cannot modify this wishlist',
-    title: 'Wishlist forbidden',
-    type: '/errors/wishlist-forbidden',
-  },
-  {
-    id: WishlistIdSchema,
-    instance: WishlistByIdInstanceSchema,
-  },
-);
+export const WishlistForbiddenBody = makeForbiddenBody(wishlistForbiddenTexts, {
+  id: WishlistIdSchema,
+  instance: WishlistByIdInstanceSchema,
+});
 
 export const WishlistForbiddenProblem = domainProblem({
   body: WishlistForbiddenBody,

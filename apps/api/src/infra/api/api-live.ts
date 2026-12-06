@@ -10,6 +10,7 @@ import {
 } from '#modules/auth/handlers/auth.handlers.js';
 import { HealthApiLive } from '#modules/health/handlers/health.handlers.js';
 import { UsersHandlersLive } from '#modules/users/handlers/users.handlers.js';
+import { WishlistItemsHandlersLive } from '#modules/wishlist-items/handlers/wishlist-items.handlers.js';
 import { WishlistsHandlersLive } from '#modules/wishlists/handlers/wishlists.handlers.js';
 
 const groupsLive = Layer.mergeAll(
@@ -17,6 +18,7 @@ const groupsLive = Layer.mergeAll(
   UsersHandlersLive,
   AuthHandlersLive,
   WishlistsHandlersLive,
+  WishlistItemsHandlersLive,
 );
 const groupsLiveWithMiddleware = groupsLive.pipe(
   Layer.provide([

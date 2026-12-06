@@ -166,7 +166,7 @@ sequenceDiagram
 
 Альтернатива — добавить URL в доменный класс или hardcode Wishlist в auth — отклонена: HTTP зависит от конкретного запроса, не от service.
 
-Технические отказы уже берут `instance` из запроса через `makeTechnicalFailureHandler`. Ошибки Wishlist следуют [ADR-0005](../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md): repository создаёт `OperationFailed`, service пропускает его, handler переводит в 500/503.
+Технические отказы уже берут `instance` из запроса через `makeTechnicalFailureHandler`. Ошибки Wishlist следуют [ADR-0005](../../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md): repository создаёт `OperationFailed`, service пропускает его, handler переводит в 500/503.
 
 Контекст операции `AuthOperation.me` в существующем auth middleware отмечен в proposal. Его переименование не является условием нового контракта: auth-сбой до handler остаётся auth-сбоем, а его `instance` уже указывает фактический запрос.
 

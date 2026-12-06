@@ -1,38 +1,40 @@
 # Состояние обучения
 
-Обновлено: 2026-11-14
+Обновлено: 2026-12-05
 
 ## Сейчас
 
-Шаг: 3.5–3.6 закрыты; изменение `add-wishlist-update-delete` выполнено полностью (10 из 10 задач).
-Код repository, service, эндпоинтов и handler PUT/DELETE писал владелец; тесты и карту системы писал агент.
-Изменение заархивировано 2026-11-14: `openspec/changes/archive/2026-11-14-add-wishlist-update-delete`.
-Следующее действие: открыть PR ветки `feat/wishlist-update-delete` → PR смёрджен в `main`. Затем 3.7, vertical smoke.
+Шаг: раздел 5, change `add-wishlist-items` закрыт и в архиве `2026-12-05-add-wishlist-items`.
+Следующее действие: `sych review` и PR ветки `feat/wishlist-items` в `main` → PR открыт. После него change
+`add-wishlist-item-price-sort` (roadmap 5.5).
 
 ## Проверено
 
-- 6.1 smoke, `dist` + БД `api-postgres-1` на порту 5435, 2026-11-14: signup A и B 201; create Public и Private 201;
-  PUT A 200; PUT и DELETE B на Public A 403, на Private A 404; DELETE A 204 с пустым телом, повтор 404.
-  Smoke-User удалены, каскад убрал оставшийся Wishlist.
-- 6.1 проверки, 2026-11-14: `check-types`, `lint`, `build` проходят; полный `test` 628 passed + 1 todo;
-  `openspec validate add-wishlist-update-delete --strict` проходит. Диаграмма PUT/DELETE в карте рендерится.
-- 5.1: до кода 11 тестов DELETE падали с 404; после `wishlists.handlers.test.ts` 163 passed, 2026-11-14.
+- 7.1 smoke, 2026-12-05: сервер на 3000 и БД 5435, 16 проверок сценария прошли, Items удалённого Wishlist исчезли,
+  smoke-пользователи удалены.
+- 2026-12-05: `test` 894 passed, `check-types`, `lint`, `build`, `openspec validate add-wishlist-items --strict`.
+- `db:check` на БД 5435 после применения `0007`, 2026-12-05.
+- Тесты ловят ошибку, 2026-12-05: без `priority` в ключе падают 5 тестов; `resolveItemMiss` с 404 Item вместо 403
+  роняет 3 HTTP-теста.
 
 ## Не проверено
 
-- `.zed/settings.json` (агент): Zed запускает `tsc --lsp --stdio` TypeScript 7 вместо vtsls; в самом Zed не
-  проверено. Путь абсолютный — не коммитить или добавить `.zed/` в `.gitignore`.
+- `system-map.html` (раздел Items, ER) и уроки 0013, 0014 в браузере не открывали: Mermaid мог не отрисоваться.
+- `.zed/settings.json` (агент): в Zed не проверен, путь абсолютный, не коммитить.
 - `pg` нужен только `kysely-codegen`: место в `devDependencies`, перенос не сделан.
-- `db:check` в 6.1 не запускался: миграций в изменении нет, `db:migrate` ответил «DB schema is up to date».
+- Модуль `account`: 8 пометок `TODO(you)`, только план, кода нет.
 
 ## Заметки
 
-- Ошибки 3.1–4.1: окно по сохранённой дате; `return` ошибки без `yield*`; путь коллекции вместо `:id`; окно в Schema PUT.
-- Порты: 5432 — `cms-api-postgres-1`, 5434 — `cms-openapi-postgres-1` (чужие проекты). БД wishlist
-  `api-postgres-1` поднята на 5435: `POSTGRES_PORT=5435 docker compose ... up -d`. Сервер: конфиг `api-db-5435` в
-  `.claude/launch.json`; конфиг `api-db-5434` удалён 2026-11-14.
-- В mermaid `;` внутри сообщения разделяет команды и ломает диаграмму: писать запятую.
-- Фабрика с выводом типа курсора невозможна: TypeScript не выводит `Cursor` внутрь вложенных вызовов `keyPart`
-  (три черновика, 2026-11-01). Поэтому псевдоним `WishlistSort<Cursor, Spec>`.
-- Код пишет владелец, тесты по просьбе агент; правки вне шага агент делает по прямой просьбе.
-- Решения владельца: миграции только вперёд; контракт ключа держат `keyPart` и `prepareKeyset`, без `throw`/`die`.
+- Режим с 2.1: агент пишет каркас группы и красные тесты, владелец пишет `TODO(you)`. В 4.3, 5.1 (`listReadable`),
+  6.2–7.1 владелец попросил агента сделать самому. Разбор: урок 0014.
+- Ошибки 5.1: `resolveMiss` написан в repository с `yield* WishlistItemRepository` внутри своего же Layer (слой
+  требует сам себя, 19 тестов skipped); исходы перепутаны; чтение переведено на разбор записи и давало 403.
+- Ошибки 4.1/4.2: имя таблицы перед каждой колонкой в JOIN и подзапросах. В 4.3 то же правило для ключа keyset.
+- Редактор владельца трижды сохранял старую версию поверх правки агента: после правки агента перезагружать файл.
+- Порты: 5432 и 5434 заняты чужими проектами. БД wishlist `api-postgres-1` на 5435:
+  `POSTGRES_PORT=5435 pnpm --filter @wishlist/api db:up`. `db:migrate` и `kysely-codegen` берут `POSTGRES_URL`
+  с 5432 из `.env.development`: передавать адрес с 5435 через переменную окружения или `--url`.
+- Signup требует `passwordConfirm`.
+- Решения владельца: миграции только вперёд; `updated_at` ставит триггер `set_updated_at`; контракт ключа держат
+  `keyPart` и `prepareKeyset`, без `throw`/`die`.

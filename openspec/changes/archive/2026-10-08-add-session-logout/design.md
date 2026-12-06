@@ -17,8 +17,8 @@
 - `securitySetCookie` регистрирует обработчик перед отправкой ответа. Поэтому момент его вызова влияет и на ответы с ошибками.
 - HTTP-тесты `auth.login.test.ts` и `auth.me.test.ts` используют `HttpRouter.toWebHandler`, `AuthModuleLive` и PostgreSQL через `TestDatabaseLive`.
 
-Решения о хранении Session и технических отказах заданы в [ADR-0001](../../../docs/adr/0001-postgresql-backed-sessions.md)
-и [ADR-0005](../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md).
+Решения о хранении Session и технических отказах заданы в [ADR-0001](../../../../docs/adr/0001-postgresql-backed-sessions.md)
+и [ADR-0005](../../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md).
 
 ## Goals / Non-Goals
 
@@ -46,7 +46,7 @@ Endpoint использует `HttpApiSchema.NoContent` и `technicalHttpErrors`
 
 `SessionAuthentication` и его Layer остаются неизменными. Альтернатива с обязательным middleware противоречит ответу `204` без Session.
 Optional middleware пока имел бы одного потребителя и не оправдывает отдельную абстракцию.
-Вернуться к нему при втором потребителе, например Reservation с User или Guest по [ADR-0002](../../../docs/adr/0002-user-and-guest-reservation-access.md).
+Вернуться к нему при втором потребителе, например Reservation с User или Guest по [ADR-0002](../../../../docs/adr/0002-user-and-guest-reservation-access.md).
 Этот будущий выбор не входит в изменение logout.
 
 ### 2. Сервис декодирует credential и удаляет по digest

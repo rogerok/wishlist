@@ -46,7 +46,7 @@
 `2→3`, admission capacity `4→5` и удаление `uninterruptible`.
 
 Это функциональный статус, не подтверждение самостоятельного освоения. Проверки понимания Phase 0 остаются открытыми
-с частичным ответом к `0.4`; подробности в [progress](./progress.md). Актуальные измерения —
+с частичным ответом к `0.4`; подробности в [progress](./archive/progress.md). Актуальные измерения —
 [benchmark record](../docs/auth/implementation-plan.md#benchmark-record), исторические от 2026-09-26 сохранены в progress.
 Production memory budget не определён; локальные лимиты 2 active + 2 waiting не являются production approval.
 
@@ -65,13 +65,13 @@ Production memory budget не определён; локальные лимит�
 | 0.11 | Нужно доказать crypto contract целиком                           | Round-trip, mismatch и canonical parsing                                   | Behavior tests PasswordHasher завершены                                                      | hash→verify true; wrong password false; malformed hash typed failure       | Какие inputs допускаются до вызова scrypt?                                      |
 
 **Выход фазы:** функциональные проверки security primitives и отдельный deterministic token test проходят, открытые
-решения учтены в `docs/auth/NOTES.md`, понимание проверено отдельно. Текущий checkpoint ещё не закрывает Phase 0 целиком.
+решения учтены в `learning/archive/auth/NOTES.md`, понимание проверено отдельно. Текущий checkpoint ещё не закрывает Phase 0 целиком.
 Переход к функциональному `1.1` не закрывает token test, учебные пробелы или production memory budget.
 
 ## 1. PostgreSQL Session authentication
 
 Текущий статус и ограничения проверки — в [STATE.md](./STATE.md).
-История обучения — в [progress](./progress.md).
+История обучения — в [progress](./archive/progress.md).
 
 | Шаг  | Практическая проблема                                | Концепция                                     | Маленькая задача владельца                                                                                                                                                                                                    | Проверка агента                                                             | Проверка понимания                                         |
 | ---- | ---------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -241,7 +241,7 @@ stale-write cases; live marketplace не используется как test de
 ## Необязательные лаборатории после появления gate
 
 Источник, момент применения и ограничения каждой лаборатории зафиксированы в [
-`platform-materials.md`](./platform-materials.md). Эти шаги не блокируют продуктовый roadmap.
+`platform-materials.md`](./archive/platform-materials.md). Эти шаги не блокируют продуктовый roadmap.
 
 1. **L1 — Property-based invariant.** После стабильного money contract или Reservation transition matrix выбрать одно
    свойство и проверить generated cases с воспроизводимым seed и shrinking. Не заменять конечную boundary matrix

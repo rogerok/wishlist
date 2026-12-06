@@ -2,7 +2,7 @@
 
 ## Why
 
-Шаги 3.1–3.3 [roadmap](../../../learning/roadmap.md#3-owner-only-wishlists) добавляют первый путь продукта: создать Wishlist и прочитать его по id. Контракт следует принятым решениям [Milestone 2 и порядка работ](../../../docs/product/implementation-plan.md#порядок-работ-решение-владельца-2026-10-12), а не расширяет объём до всего milestone.
+Шаги 3.1–3.3 [roadmap](../../../../learning/roadmap.md#3-owner-only-wishlists) добавляют первый путь продукта: создать Wishlist и прочитать его по id. Контракт следует принятым решениям [Milestone 2 и порядка работ](../../../../docs/product/implementation-plan.md#порядок-работ-решение-владельца-2026-10-12), а не расширяет объём до всего milestone.
 
 ## What Changes
 
@@ -36,7 +36,7 @@
 - Общая настройка date parser: `apps/api/src/infra/db/`, live/test подключения и `apps/api/.kysely-codegenrc.json`.
 - Подключение группы и Layer: `infra/api/api.ts`, `infra/api/api-live.ts`, `app.ts`.
 - Общий 401: `modules/auth/api/auth.api.errors.ts`, `modules/auth/handlers/auth.handlers.ts` и затронутые тесты.
-- Ошибки: существующие `OperationFailed`, `domainProblem`, `makeTechnicalFailureHandler`, middleware валидации и дефектов по [ADR-0005](../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md).
+- Ошибки: существующие `OperationFailed`, `domainProblem`, `makeTechnicalFailureHandler`, middleware валидации и дефектов по [ADR-0005](../../../../docs/adr/0005-technical-failure-logging-and-5xx-contract.md).
 - Зависимости не добавляются; существующие Effect `4.0.0-rc.108`, PostgreSQL, Kysely и Vitest достаточны.
 
 ### Расхождения с кодом
@@ -52,7 +52,7 @@
 
 ### Допущения планирования
 
-- Тело create содержит каждый ключ ([ADR-0007](../../../docs/adr/0007-request-body-contains-every-field.md)): `description` и `occasionDate` принимают `null`, `visibility` — только `private` или `public`; отсутствующий ключ — 400.
+- Тело create содержит каждый ключ ([ADR-0007](../../../../docs/adr/0007-request-body-contains-every-field.md)): `description` и `occasionDate` принимают `null`, `visibility` — только `private` или `public`; отсутствующий ключ — 400.
 - Успешные ответы: 201 при create, 200 при read; JSON содержит ровно 8 полей: `id`, `ownerId`, четыре поля входного контракта, `createdAt`, `updatedAt`.
 - Основной путь окна — входная Schema с `SchemaGetter.checkEffect` и `Clock`, ответ 400 `REQUEST_VALIDATION_FAILED`. Прямой service окно не проверяет.
 - Если первая HTTP-проверка опровергает основной путь, окно проверяет service с `Clock` и предлагаемым кодом 400 `WISHLIST_OCCASION_DATE_OUT_OF_RANGE`. Выбранный путь фиксируется до дальнейшей реализации.

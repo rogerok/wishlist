@@ -1,3 +1,5 @@
+import type { SchemaAST } from 'effect';
+
 import { Schema, SchemaTransformation } from 'effect';
 
 type TextLength = {
@@ -24,9 +26,17 @@ export const makeTrimmedTextSchemas = ({ min, max }: TextLength) => {
   };
 };
 
-export const makeOptionalTextSchemas = ({ min, max }: TextLength) => {
+// checks добавляются к trim и длине: так sourceUrl Item получает проверку URL поверх пустой строки → null.
+export const makeOptionalTextSchemas = (
+  { min, max }: TextLength,
+  ...checks: ReadonlyArray<SchemaAST.Check<string>>
+) => {
   const stored = Schema.NullOr(
-    Schema.String.check(Schema.isTrimmed(), Schema.isBetweenLength(min, max)),
+    Schema.String.check(
+      Schema.isTrimmed(),
+      Schema.isBetweenLength(min, max),
+      ...checks,
+    ),
   );
   const input = Schema.NullOr(Schema.String).pipe(
     Schema.decodeTo(

@@ -137,7 +137,7 @@ export const UsersRepositoryLive = Layer.effect(
       Effect.gen(function* () {
         const [row] = yield* db
           .updateTable('users')
-          .set({ ...input, updatedAt: sql`now()` })
+          .set(input)
           .where('id', '=', id)
           .returning(userSelection)
           .pipe(

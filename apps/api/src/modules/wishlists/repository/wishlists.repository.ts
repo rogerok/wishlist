@@ -1,5 +1,4 @@
 import { Context, Effect, Layer, Option, Schema } from 'effect';
-import { sql } from 'kysely';
 
 import type { OperationFailed } from '#infra/errors/operation-failed.js';
 import type { PageCursor, ParamSpec } from '#infra/pagination/keyset.js';
@@ -183,7 +182,6 @@ export const WishlistRepositoryLive = Layer.effect(
             description,
             occasionDate,
             visibility,
-            updatedAt: sql`now()`,
           })
           .where('id', '=', id)
           .where('ownerId', '=', ownerId)

@@ -25,7 +25,12 @@ import {
 // Метку ставит только `keyPart`. Символ не экспортируется, поэтому объект, написанный вручную, за `KeyPart` не сойдёт.
 const keyPartTag = Symbol('KeyPart');
 // Какие SQL-типы модуль умеет подставить в `cast($n as …)` и какой тип у значения в JS. Новый тип добавь сюда.
-type KeyCastTypes = { date: string; timestamptz: Date; uuid: string };
+type KeyCastTypes = {
+  date: string;
+  smallint: number;
+  timestamptz: Date;
+  uuid: string;
+};
 type KeyCastType = keyof KeyCastTypes;
 
 // Параметры вычисляемого ключа для шага 3б. Пресет `occasionDate` объявит `{ asOf: 'date' }`. Тогда в JS

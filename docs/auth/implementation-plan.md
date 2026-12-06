@@ -385,7 +385,7 @@ Each phase ends in observable behavior. Do not build every interface first and p
 
 ### 1. Freeze contracts with schemas
 
-Study companion: [Phase 1 sources and exercise](./research/primary-sources.md#1-freeze-contracts-with-schemas).
+Study companion: [Phase 1 sources and exercise](../../learning/archive/auth/research/primary-sources.md#1-freeze-contracts-with-schemas).
 
 - add auth path constants and an HttpApi group;
 - add signup/login request schemas and public response/error schemas;
@@ -399,7 +399,7 @@ fields.
 
 ### 2. Add persistence schema
 
-Study companion: [Phase 2 sources and exercise](./research/primary-sources.md#2-add-persistence-schema).
+Study companion: [Phase 2 sources and exercise](../../learning/archive/auth/research/primary-sources.md#2-add-persistence-schema).
 
 Migration policy for Phase 2: keep the current Effect `PgMigrator` forward-only. Verify the complete migration chain
 against a fresh disposable PostgreSQL database. `db:down` controls Docker Compose and is not a schema rollback command.
@@ -417,14 +417,14 @@ Check against a fresh disposable PostgreSQL database: apply the complete migrati
 
 ### 3. Implement security primitives
 
-Study companion: [Phase 3 sources and exercise](./research/primary-sources.md#3-implement-security-primitives).
-Complete [bounded password hashing](./lessons/0002-bounded-password-hashing.html) before implementing the live hashing
+Study companion: [Phase 3 sources and exercise](../../learning/archive/auth/research/primary-sources.md#3-implement-security-primitives).
+Complete [bounded password hashing](../../learning/archive/auth/lessons/0002-bounded-password-hashing.html) before implementing the live hashing
 Layer.
 
 Status on 2026-09-28: PasswordHasher behavior, admission, native failure, and interruption scenarios are implemented and
 tested. The next functional slice is Phase 4, starting with `PasswordCredentialsRepository`. This is not a claim that
 all Phase 3 completion criteria or production readiness are met: see the remaining items
-in [NOTES.md](./NOTES.md#открыто).
+in [NOTES.md](../../learning/archive/auth/NOTES.md#открыто).
 
 #### Scope and stop boundary
 
@@ -663,7 +663,7 @@ Phase 3 is complete only when:
 
 ### 4. Implement repositories
 
-Study companion: [Phase 4 sources and exercise](./research/primary-sources.md#4-implement-repositories).
+Study companion: [Phase 4 sources and exercise](../../learning/archive/auth/research/primary-sources.md#4-implement-repositories).
 
 - add narrow Password Credential and Session repository interfaces;
 - preserve operation-specific tagged errors;
@@ -676,7 +676,7 @@ cascade; transaction rollback.
 
 ### 5. Implement signup vertically
 
-Study companion: [Phase 5 sources and exercise](./research/primary-sources.md#5-implement-signup-vertically).
+Study companion: [Phase 5 sources and exercise](../../learning/archive/auth/research/primary-sources.md#5-implement-signup-vertically).
 
 - `AuthService.signup` normalizes input, hashes the password, creates User/Credential/Session transactionally, and
   returns public User plus the newly issued redacted cookie value;
@@ -687,7 +687,7 @@ Check: real database integration proving success and full rollback after an indu
 
 ### 6. Implement login vertically
 
-Study companion: [Phase 6 sources and exercise](./research/primary-sources.md#6-implement-login-vertically).
+Study companion: [Phase 6 sources and exercise](../../learning/archive/auth/research/primary-sources.md#6-implement-login-vertically).
 
 - normalize email with the existing `EmailSchema` behavior;
 - load Password Credential without exposing its existence publicly;
@@ -701,7 +701,7 @@ Sessions.
 ### 7. Implement required Session middleware and `/me`
 
 Study
-companion: [Phase 7 sources and exercise](./research/primary-sources.md#7-implement-required-session-middleware-and-me).
+companion: [Phase 7 sources and exercise](../../learning/archive/auth/research/primary-sources.md#7-implement-required-session-middleware-and-me).
 
 - decode the cookie security credential;
 - reject empty/malformed tokens explicitly;
@@ -715,7 +715,7 @@ service-unavailable and data-integrity mappings.
 
 ### 8. Implement idempotent logout
 
-Study companion: [Phase 8 sources and exercise](./research/primary-sources.md#8-implement-idempotent-logout).
+Study companion: [Phase 8 sources and exercise](../../learning/archive/auth/research/primary-sources.md#8-implement-idempotent-logout).
 
 - accept the cookie optionally;
 - digest a presented valid-format token;
@@ -728,7 +728,7 @@ Check: logout one of two Sessions, verify the other remains valid, repeat logout
 
 ### 9. Compose and exercise the real server
 
-Study companion: [Phase 9 sources and exercise](./research/primary-sources.md#9-compose-and-exercise-the-real-server).
+Study companion: [Phase 9 sources and exercise](../../learning/archive/auth/research/primary-sources.md#9-compose-and-exercise-the-real-server).
 
 - add auth service and handler Layers to existing application composition;
 - add typed cookie/security configuration and `.env.example` values without secrets;
@@ -809,7 +809,7 @@ Implement in dependency order after the first milestone.
 ### P0 — close existing authorization holes
 
 Study
-companion: [authorization sources and exercise](./research/primary-sources.md#p0-close-existing-authorization-holes).
+companion: [authorization sources and exercise](../../learning/archive/auth/research/primary-sources.md#p0-close-existing-authorization-holes).
 
 - remove public access to credential-free `POST /api/users`;
 - define role semantics explicitly;
@@ -822,7 +822,7 @@ The API is not production-ready until this phase is complete.
 
 ### P0 — CSRF and browser boundary
 
-Study companion: [CSRF sources and exercise](./research/primary-sources.md#p0-csrf-and-browser-boundary).
+Study companion: [CSRF sources and exercise](../../learning/archive/auth/research/primary-sources.md#p0-csrf-and-browser-boundary).
 
 - validate `Origin` on unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`);
 - keep JSON-only request contracts and strict content type handling;
@@ -833,7 +833,7 @@ Study companion: [CSRF sources and exercise](./research/primary-sources.md#p0-cs
 ### P0 — abuse and enumeration resistance
 
 Study
-companion: [abuse-resistance sources and exercise](./research/primary-sources.md#p0-abuse-and-enumeration-resistance).
+companion: [abuse-resistance sources and exercise](../../learning/archive/auth/research/primary-sources.md#p0-abuse-and-enumeration-resistance).
 
 - rate-limit every endpoint that performs password hashing: signup, login, password change, and password-reset
   submission;
@@ -853,7 +853,7 @@ companion: [abuse-resistance sources and exercise](./research/primary-sources.md
 
 ### P1 — Session lifecycle
 
-Study companion: [Session lifecycle sources and exercise](./research/primary-sources.md#p1-session-lifecycle).
+Study companion: [Session lifecycle sources and exercise](../../learning/archive/auth/research/primary-sources.md#p1-session-lifecycle).
 
 - periodic deletion of rows where `expires_at <= now`;
 - metrics for active, created, expired, and revoked Sessions without recording tokens;
@@ -865,7 +865,7 @@ Study companion: [Session lifecycle sources and exercise](./research/primary-sou
 
 ### P1 — password lifecycle
 
-Study companion: [password lifecycle sources and exercise](./research/primary-sources.md#p1-password-lifecycle).
+Study companion: [password lifecycle sources and exercise](../../learning/archive/auth/research/primary-sources.md#p1-password-lifecycle).
 
 - password change requiring the current password;
 - password reset with separate single-use, short-lived credentials;
@@ -876,7 +876,7 @@ Study companion: [password lifecycle sources and exercise](./research/primary-so
 
 ### P1 — operational security
 
-Study companion: [operational-security sources and exercise](./research/primary-sources.md#p1-operational-security).
+Study companion: [operational-security sources and exercise](../../learning/archive/auth/research/primary-sources.md#p1-operational-security).
 
 - structured audit events for signup, login success/failure, logout, password changes, and Session revocation;
 - retention and privacy policy for audit data;
@@ -888,7 +888,7 @@ Study companion: [operational-security sources and exercise](./research/primary-
 ### P2 — stronger authentication
 
 Study
-companion: [stronger-authentication sources and exercise](./research/primary-sources.md#p2-stronger-authentication).
+companion: [stronger-authentication sources and exercise](../../learning/archive/auth/research/primary-sources.md#p2-stronger-authentication).
 
 - MFA/WebAuthn;
 - verified email ownership;
@@ -947,5 +947,3 @@ Additional local examples:
 - `apps/api/src/errors/request-validation.test.ts` — current HttpApi handler/test composition;
 - `packages/sql-kysely/tests/pg.test.ts` — PostgreSQL Testcontainers and transaction rollback;
 - `apps/api/src/modules/users/` — current Schema/handler/service/repository/Layer and tagged-error conventions;
-- `docs/BEEP_EFFECT_CRUD_PROVIDER_INSTANCE.md` — external Effect architecture study; useful for Layer/error-boundary
-  thinking, not an auth specification.
