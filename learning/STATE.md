@@ -1,21 +1,20 @@
 # Состояние обучения
 
-Обновлено: 2026-12-05
+Обновлено: 2026-12-14
 
 ## Сейчас
 
-Шаг: раздел 5, change `add-wishlist-items` закрыт и в архиве `2026-12-05-add-wishlist-items`.
-Следующее действие: `sych review` и PR ветки `feat/wishlist-items` в `main` → PR открыт. После него change
-`add-wishlist-item-price-sort` (roadmap 5.5).
+Шаг: roadmap 5.5 (`add-wishlist-item-price-sort`) заархивирован на ветке `feat/wishlist-item-price-sort` от `main`.
+Items (5.1–5.4, 5.6) в `main`: PR #16, squash `e47f8ec`.
+Следующее действие: вмержить PR `feat/wishlist-item-price-sort`, подтянуть локальный `main` → начать шаг 6.1 (конечный
+автомат User Reservations: grilling и OpenSpec change).
 
 ## Проверено
 
-- 7.1 smoke, 2026-12-05: сервер на 3000 и БД 5435, 16 проверок сценария прошли, Items удалённого Wishlist исчезли,
-  smoke-пользователи удалены.
-- 2026-12-05: `test` 894 passed, `check-types`, `lint`, `build`, `openspec validate add-wishlist-items --strict`.
-- `db:check` на БД 5435 после применения `0007`, 2026-12-05.
-- Тесты ловят ошибку, 2026-12-05: без `priority` в ключе падают 5 тестов; `resolveItemMiss` с 404 Item вместо 403
-  роняет 3 HTTP-теста.
+- 2026-12-14, 5.5 (`4bd9ed8` и archive): `test` 941 passed (1 todo), `check-types`, `lint` (0 errors, 2 старых warning),
+  `build`, `openspec validate --all --strict`. Sych пропущен по решению владельца.
+- 2026-12-06, 5.5: тест свойства цены ловит сумму, сравниваемую как текст (временная порча `priceAsc`, файл восстановлен).
+- 2026-12-06, PR #16 (`main` `e47f8ec`): `test` 908 passed, `check-types`, `lint`, `build`, `openspec validate --all --strict`.
 
 ## Не проверено
 
@@ -27,14 +26,13 @@
 ## Заметки
 
 - Режим с 2.1: агент пишет каркас группы и красные тесты, владелец пишет `TODO(you)`. В 4.3, 5.1 (`listReadable`),
-  6.2–7.1 владелец попросил агента сделать самому. Разбор: урок 0014.
-- Ошибки 5.1: `resolveMiss` написан в repository с `yield* WishlistItemRepository` внутри своего же Layer (слой
-  требует сам себя, 19 тестов skipped); исходы перепутаны; чтение переведено на разбор записи и давало 403.
-- Ошибки 4.1/4.2: имя таблицы перед каждой колонкой в JOIN и подзапросах. В 4.3 то же правило для ключа keyset.
-- Редактор владельца трижды сохранял старую версию поверх правки агента: после правки агента перезагружать файл.
+  6.2–7.1 (change `add-wishlist-items`) владелец просил агента сделать самому. Разбор: урок 0014.
+- Ошибки 4.1–5.1: имя таблицы перед каждой колонкой в JOIN, подзапросах и ключе keyset; не запрашивать слой внутри своего
+  же Layer (`resolveMiss`).
+- Редактор владельца сохранял старую версию поверх правки агента: после правки агента перезагружать файл.
 - Порты: 5432 и 5434 заняты чужими проектами. БД wishlist `api-postgres-1` на 5435:
-  `POSTGRES_PORT=5435 pnpm --filter @wishlist/api db:up`. `db:migrate` и `kysely-codegen` берут `POSTGRES_URL`
-  с 5432 из `.env.development`: передавать адрес с 5435 через переменную окружения или `--url`.
+  `POSTGRES_PORT=5435 pnpm --filter @wishlist/api db:up`. `db:migrate` и `kysely-codegen` берут `POSTGRES_URL` с 5432 из
+  `.env.development`: передавать адрес с 5435 через переменную окружения или `--url`.
 - Signup требует `passwordConfirm`.
 - Решения владельца: миграции только вперёд; `updated_at` ставит триггер `set_updated_at`; контракт ключа держат
   `keyPart` и `prepareKeyset`, без `throw`/`die`.

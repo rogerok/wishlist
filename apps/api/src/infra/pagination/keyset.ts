@@ -27,7 +27,9 @@ const keyPartTag = Symbol('KeyPart');
 // Какие SQL-типы модуль умеет подставить в `cast($n as …)` и какой тип у значения в JS. Новый тип добавь сюда.
 type KeyCastTypes = {
   date: string;
+  numeric: string;
   smallint: number;
+  text: string;
   timestamptz: Date;
   uuid: string;
 };

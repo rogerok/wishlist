@@ -215,6 +215,7 @@ layer(serviceLayer, { timeout: '60 seconds' })('WishlistItemsService', (it) => {
         const itemId = yield* insertItem(wishlistId);
 
         const page = yield* service.listReadable(ownerId, wishlistId, {
+          sort: 'priority',
           limit: 20,
         });
 
@@ -232,6 +233,7 @@ layer(serviceLayer, { timeout: '60 seconds' })('WishlistItemsService', (it) => {
         const itemId = yield* insertItem(wishlistId);
 
         const page = yield* service.listReadable(strangerId, wishlistId, {
+          sort: 'priority',
           limit: 20,
         });
 
@@ -247,6 +249,7 @@ layer(serviceLayer, { timeout: '60 seconds' })('WishlistItemsService', (it) => {
         const wishlistId = yield* insertWishlist(ownerId, 'private');
 
         const page = yield* service.listReadable(ownerId, wishlistId, {
+          sort: 'priority',
           limit: 20,
         });
 
@@ -263,7 +266,10 @@ layer(serviceLayer, { timeout: '60 seconds' })('WishlistItemsService', (it) => {
         yield* insertItem(wishlistId);
 
         const error = yield* Effect.flip(
-          service.listReadable(strangerId, wishlistId, { limit: 20 }),
+          service.listReadable(strangerId, wishlistId, {
+            sort: 'priority',
+            limit: 20,
+          }),
         );
 
         expect(error).toEqual(new WishlistNotFoundError({ id: wishlistId }));

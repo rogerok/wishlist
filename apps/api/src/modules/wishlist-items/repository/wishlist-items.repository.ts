@@ -8,7 +8,11 @@ import type {
   WishlistItem,
   WishlistItemId,
 } from '#modules/wishlist-items/schemas/wishlist-item.schema.js';
-import type { PriorityCursor } from '#modules/wishlist-items/wishlist-items.sorts.js';
+import type {
+  WishlistItemCursor,
+  WishlistItemPageSort,
+  WishlistItemSort,
+} from '#modules/wishlist-items/wishlist-items.sorts.js';
 import type { WishlistId } from '#modules/wishlists/schemas/wishlist.schema.js';
 import type { WithCursor } from '#modules/wishlists/wishlists.sorts.js';
 
@@ -78,14 +82,12 @@ interface WishlistItemsRepositoryShape {
     wishlistId: WishlistId,
     itemId: WishlistItemId,
   ) => Effect.Effect<Option.Option<WishlistItem>, OperationFailed>;
-  // Страница Items одного Wishlist. Скрытый Wishlist даёт пустую страницу: отличить его от Wishlist без Items должен
-  // service первым запросом (design, решение 3).
   readonly listReadable: (
     viewerId: UserId,
     wishlistId: WishlistId,
-    page: PageCursor<PriorityCursor>,
+    page: WishlistItemPageSort,
   ) => Effect.Effect<
-    WithCursor<WishlistItem, PriorityCursor | null>,
+    WithCursor<WishlistItem, WishlistItemCursor | null>,
     OperationFailed
   >;
 }
@@ -172,13 +174,15 @@ export const WishlistItemRepositoryLive = Layer.effect(
         return yield* getSomeOrNone(row, WishlistItemsOperations.getReadable);
       });
 
-    const listReadable: WishlistItemsRepositoryShape['listReadable'] = (
-      viewerId,
-      wishlistId,
-      page,
+    // Запрос общий для всех пресетов: меняются только ORDER BY и условие курсора, которые добавляет `keyset.apply`.
+    const listPage = <Cursor>(
+      viewerId: UserId,
+      wishlistId: WishlistId,
+      sort: WishlistItemSort<Cursor>,
+      page: PageCursor<Cursor>,
     ) =>
       Effect.gen(function* () {
-        const keyset = yield* prepareKeyset(wishlistItemsSort.priority, page);
+        const keyset = yield* prepareKeyset(sort, page);
 
         const rows = yield* db
           .selectFrom('wishlistItems')
@@ -202,6 +206,38 @@ export const WishlistItemRepositoryLive = Layer.effect(
         );
 
         return { items: decoded, nextCursor };
+      });
+
+    const listReadable: WishlistItemsRepositoryShape['listReadable'] = (
+      viewerId,
+      wishlistId,
+      page,
+    ) =>
+      Effect.gen(function* () {
+        if (page.sort === 'priceAsc') {
+          return yield* listPage(
+            viewerId,
+            wishlistId,
+            wishlistItemsSort.priceAsc,
+            page,
+          );
+        }
+
+        if (page.sort === 'priceDesc') {
+          return yield* listPage(
+            viewerId,
+            wishlistId,
+            wishlistItemsSort.priceDesc,
+            page,
+          );
+        }
+
+        return yield* listPage(
+          viewerId,
+          wishlistId,
+          wishlistItemsSort.priority,
+          page,
+        );
       });
 
     const update: WishlistItemsRepositoryShape['update'] = (

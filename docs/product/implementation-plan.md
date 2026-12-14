@@ -71,7 +71,7 @@ A Wishlist Item is a user-owned snapshot with:
 - optional service-owned image after the image milestone;
 - timestamps.
 
-Default order is priority descending, then stable creation order. Explicit price sorting supports ascending and descending order with missing prices last; how prices in different currencies compare is decided in step 5.5, without exchange rates in the core release. No quantity, subtype hierarchy, manual rank, live marketplace dependency, or image is required in the core release.
+Default order is priority descending, then stable creation order. Explicit price sorting supports ascending and descending order with missing prices last. Prices in different currencies are never compared: Items are grouped RUB, EUR, USD, then Items without a price, in both directions, and the direction orders amounts within a group; there are no exchange rates in the core release. No quantity, subtype hierarchy, manual rank, live marketplace dependency, or image is required in the core release.
 
 ### Reservation
 
