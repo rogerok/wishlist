@@ -2,8 +2,8 @@
 
 ## Why
 
-Шаг 5.5 [roadmap](../../../learning/roadmap.md#5-wishlist-items): список Items умеет только пресет `priority`, а
-[план](../../../docs/product/implementation-plan.md#wishlist-item) требует сортировку по цене в обе стороны, где Items
+Шаг 5.5 [roadmap](../../../../learning/roadmap.md#5-wishlist-items): список Items умеет только пресет `priority`, а
+[план](../../../../docs/product/implementation-plan.md#wishlist-item) требует сортировку по цене в обе стороны, где Items
 без цены идут последними, и явное правило для цен в разных валютах без курсов. Решения владелец принял 2026-12-06 на
 grilling-сессии.
 
